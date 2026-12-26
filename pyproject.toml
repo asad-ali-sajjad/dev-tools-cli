@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dev-tools-cli"
+version = "0.1.0"
+description = "Zero-dependency Python CLI developer toolkit built around Path.cwd()."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "dev-tools-cli contributors" }]
+keywords = ["cli", "python", "developer-tools", "automation", "windows"]
+dependencies = []
+
+[project.scripts]
+dev-tools = "dev_tools.cli:main"
+snap = "dev_tools.commands.snap:main"
+tree-md = "dev_tools.commands.tree_md:main"
+ctx = "dev_tools.commands.ctx:main"
+clean-repo = "dev_tools.commands.clean_repo:main"
+todo = "dev_tools.commands.todo:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
