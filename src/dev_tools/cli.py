@@ -3,12 +3,24 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable
 
-from dev_tools.commands import clean_repo, ctx, snap, todo, tree_md
+from dev_tools.commands import (
+    bundle_html,
+    clean_repo,
+    ctx,
+    grab_files,
+    snap,
+    split_html,
+    todo,
+    tree_md,
+)
 
 COMMANDS: dict[str, Callable[[list[str] | None], int | None]] = {
+    "bundle": bundle_html.main,
     "clean-repo": clean_repo.main,
     "ctx": ctx.main,
+    "grab": grab_files.main,
     "snap": snap.main,
+    "split": split_html.main,
     "todo": todo.main,
     "tree-md": tree_md.main,
 }

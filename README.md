@@ -16,7 +16,7 @@ Zero-dependency Python CLI developer toolkit for snapshots, directory trees, LLM
 ## Quick Start (Windows)
 
 ```powershell
-git clone <your-repo-url> dev-tools-cli
+git clone https://github.com/asad-ali-sajjad/dev-tools-cli.git
 cd dev-tools-cli
 .\scripts\install.ps1
 ```

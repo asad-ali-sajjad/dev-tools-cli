@@ -20,6 +20,9 @@ tree-md = "dev_tools.commands.tree_md:main"
 ctx = "dev_tools.commands.ctx:main"
 clean-repo = "dev_tools.commands.clean_repo:main"
 todo = "dev_tools.commands.todo:main"
+bundle = "dev_tools.commands.bundle_html:main"
+grab = "dev_tools.commands.grab_files:main"
+split = "dev_tools.commands.split_html:main"
 
 [project.optional-dependencies]
 dev = [
@@ -36,7 +39,10 @@ pythonpath = ["src"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/dev_tools/commands/tree_md.py" = ["E501"]
