@@ -1,28 +1,107 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>dev-tools-cli Showcase</title>
-  <link rel="stylesheet" href="assets/styles.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>dev-tools-cli: project chores, one command each</title>
+  <meta name="description" content="Zero-dependency Python CLI toolkit for Windows: snapshots, trees, LLM context, cleanup and TODO audits.">
+  <script>
+    document.documentElement.classList.add("js");
+    try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="assets/app.js" defer></script>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <h1>dev-tools-cli</h1>
-      <p class="lead">Zero-dependency Python CLI developer toolkit built around <code>Path.cwd()</code>.</p>
-      <div class="bar">
-        <input id="cmdFilter" type="search" placeholder="Filter commands (snap, tree-md, ctx, clean-repo, todo)..." />
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap">
+      <a class="brand" href="#main">&gt;_ dev-tools-cli</a>
+      <nav aria-label="Main">
+        <a href="#commands">Commands</a>
+        <a href="#install">Install</a>
+        <a href="#safety">Safety</a>
+        <a href="https://github.com/asad-ali-sajjad/dev-tools-cli">GitHub</a>
+      </nav>
+      <button id="theme" type="button">Dark theme</button>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="wrap hero">
+      <div>
+        <p class="eyebrow">Python · Windows · MIT</p>
+        <h1>Project chores, <span>one command each.</span></h1>
+        <p class="lead">Snapshot, map, pack and clean any project from your terminal. No runtime dependencies.</p>
+        <p class="actions">
+          <a class="btn" href="#install">Get started</a>
+          <a class="btn alt" href="#commands">See commands</a>
+        </p>
       </div>
-    </header>
-    <main class="grid">
-      <article class="card" data-cmd="snap"><code>snap</code><p>Clean source snapshots to Desktop with secret .env protection.</p></article>
-      <article class="card" data-cmd="tree-md"><code>tree-md</code><p>Sorted Markdown directory tree generator (<code>STRUCTURE.md</code>).</p></article>
-      <article class="card" data-cmd="ctx"><code>ctx</code><p>LLM context bundler with Windows clipboard copy and Git filters.</p></article>
-      <article class="card" data-cmd="clean-repo"><code>clean-repo</code><p>Disk space auditor and cleaner for caches and build outputs.</p></article>
-      <article class="card" data-cmd="todo"><code>todo</code><p>Scans TODO, FIXME, BUG, HACK, OPTIMIZE, and NOTE comments.</p></article>
-    </main>
-  </div>
-  <script src="assets/app.js"></script>
+      <figure>
+        <div class="tabs" data-label="Example commands">
+          <div data-tab="tree-md"><h2>tree-md</h2><pre><code>&gt; tree-md -p
+my-app/
+├── src/
+│   └── main.py
+└── README.md</code></pre></div>
+          <div data-tab="ctx"><h2>ctx</h2><pre><code>&gt; ctx -g
+Packing changed files...
+Copied to clipboard.</code></pre></div>
+          <div data-tab="clean-repo"><h2>clean-repo</h2><pre><code>&gt; clean-repo -d
+Would remove: dist/, __pycache__/
+Dry run: nothing deleted.</code></pre></div>
+        </div>
+        <figcaption>Illustrative output, shortened.</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap" id="commands" aria-labelledby="commands-title">
+      <h2 id="commands-title">Eight commands</h2>
+      <div class="filters">
+        <label for="search">Search commands</label>
+        <input id="search" type="search" placeholder="Try “zip” or “HTML”">
+        <div role="group" aria-label="Category">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="understand" aria-pressed="false">Understand</button>
+          <button type="button" data-filter="maintain" aria-pressed="false">Maintain</button>
+          <button type="button" data-filter="html" aria-pressed="false">Files &amp; HTML</button>
+        </div>
+      </div>
+      <p id="count" role="status"></p>
+      <ul class="cards">
+        <li data-cat="maintain"><h3><code>snap</code></h3><p>Creates a clean zip snapshot of your source.</p><pre data-copy><code>snap</code></pre></li>
+        <li data-cat="understand"><h3><code>tree-md</code></h3><p>Writes a Markdown directory tree and keeps history.</p><pre data-copy><code>tree-md -p</code></pre></li>
+        <li data-cat="understand"><h3><code>ctx</code></h3><p>Packs source files for an LLM prompt.</p><pre data-copy><code>ctx -g</code></pre></li>
+        <li data-cat="maintain"><h3><code>clean-repo</code></h3><p>Removes dependencies, builds and caches.</p><pre data-copy><code>clean-repo -d</code></pre></li>
+        <li data-cat="understand"><h3><code>todo</code></h3><p>Finds TODO, FIXME, BUG and other comments.</p><pre data-copy><code>todo -t fixme bug</code></pre></li>
+        <li data-cat="html"><h3><code>grab</code></h3><p>Collects selected files.</p><pre data-copy><code>grab --help</code></pre></li>
+        <li data-cat="html"><h3><code>bundle</code></h3><p>Bundles HTML and assets into one file.</p><pre data-copy><code>bundle --help</code></pre></li>
+        <li data-cat="html"><h3><code>split</code></h3><p>Splits bundled HTML back into parts.</p><pre data-copy><code>split --help</code></pre></li>
+      </ul>
+    </section>
+
+    <section class="wrap" id="install" aria-labelledby="install-title">
+      <h2 id="install-title">Install</h2>
+      <p>You need Windows, Python 3.10+ and Git.</p>
+      <div class="tabs" data-label="Install method">
+        <div data-tab="Clone"><h3>Clone</h3><pre data-copy><code>git clone https://github.com/asad-ali-sajjad/dev-tools-cli.git
+cd dev-tools-cli
+powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1</code></pre></div>
+        <div data-tab="pipx"><h3>pipx</h3><pre data-copy><code>pipx install git+https://github.com/asad-ali-sajjad/dev-tools-cli.git</code></pre></div>
+      </div>
+    </section>
+
+    <section class="wrap" id="safety" aria-labelledby="safety-title">
+      <h2 id="safety-title">Careful by default</h2>
+      <ul class="cards">
+        <li><h3>Guarded folders</h3><p>Home, Desktop and drive roots are blocked.</p></li>
+        <li><h3>Preview first</h3><p>Run <code>clean-repo -d</code> to see what would go.</p></li>
+        <li><h3>Check before sharing</h3><p><code>.env</code> files are excluded, but secrets can hide elsewhere.</p></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="wrap">MIT licensed · <a href="https://github.com/asad-ali-sajjad/dev-tools-cli">Source on GitHub</a></footer>
 </body>
 </html>

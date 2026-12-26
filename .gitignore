@@ -22,9 +22,12 @@ env/
 # Local secrets & generated project artifacts
 .env
 .env.local
+.tree-history
+_local/
 CONTEXT.md
 CONTEXT.txt
 STRUCTURE.md
+STRUCTURE.html
 TODOS.md
 
 # OS files
