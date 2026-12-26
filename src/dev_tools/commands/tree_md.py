@@ -74,6 +74,7 @@ CLI_COMMANDS: list[tuple[str, str, str]] = [
     ("tree-md --depth 2", "tree-md -d 2", "Limit directory tree to 2 levels deep"),
     ("tree-md --out TREE.md", "tree-md -o TREE.md", "Save output to a custom Markdown filename"),
     ("tree-md --html", "—", "Generate & archive the interactive Tree/Code HTML viewer"),
+    ("tree-md --no-html", "—", "Generate Markdown only without HTML viewer"),
     ("tree-md --no-archive", "—", "Overwrite without saving vN backup in .tree-history/"),
     ("tree-md --archive", "—", "Force archiving existing output into .tree-history/"),
     ("tree-md --ignore logs tmp", "tree-md -i logs tmp", "Skip extra folders or files for one run"),
@@ -870,7 +871,7 @@ def generate_structure_md(argv: Sequence[str] | None = None) -> int:
     if is_unsafe_root(root_dir):
         print(ui.red(f"\n  [SAFETY STOP] Refusing to scan '{root_dir}'."))
         print("  Navigate into a specific project folder first.\n")
-        return 0
+        return 1
 
     extra_ignores = {item.strip().rstrip("/") for item in args.ignore}
     local_ignores = load_local_ignores(root_dir) | extra_ignores
@@ -916,6 +917,11 @@ def generate_structure_md(argv: Sequence[str] | None = None) -> int:
 
     output_path = root_dir / args.out
     html_path = output_path.with_suffix(".html")
+
+    if args.html and html_path == output_path:
+        print(ui.red("Use a .md name with -o, or add --no-html."))
+        return 2
+
     history_dir = root_dir / HISTORY_DIR_NAME
     manifest_path = history_dir / "manifest.json"
 
@@ -923,7 +929,15 @@ def generate_structure_md(argv: Sequence[str] | None = None) -> int:
     if args.html:
         output_names.add(html_path.name)
 
+    current_settings = {
+        "depth": args.depth,
+        "ignore": sorted(extra_ignores),
+        "out": args.out,
+    }
     prev_manifest = load_previous_manifest(manifest_path)
+    if prev_manifest is not None and prev_manifest.get("settings") != current_settings:
+        prev_manifest = None
+
     diff = compute_diff(prev_manifest, rel_files, output_names)
 
     archived_files: list[str] = []
@@ -976,6 +990,7 @@ def generate_structure_md(argv: Sequence[str] | None = None) -> int:
     history_dir.mkdir(parents=True, exist_ok=True)
     manifest_payload = {
         "generated_at": generated_iso,
+        "settings": current_settings,
         "dirs": stats["dirs"],
         "files_count": len(set(rel_files) - output_names),
         "files": sorted(set(rel_files) - output_names),

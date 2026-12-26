@@ -1,0 +1,19 @@
+.layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 2.5rem; align-items: start; padding-block: 2rem; }
+.toc { position: sticky; top: 5rem; display: flex; flex-direction: column; margin: 0; max-height: calc(100vh - 6rem); overflow: auto; }
+.layout section { padding-block: 2rem; border-top: 1px solid var(--line); }
+.toc a { padding: .35rem .75rem; border: 0; border-left: 3px solid var(--line); }
+.toc a[aria-current] { border-color: var(--accent); background: var(--soft); }
+.table { overflow-x: auto; }
+table { width: 100%; min-width: 34rem; border-collapse: collapse; background: var(--card); }
+th, td { text-align: left; vertical-align: top; padding: .7rem; border-bottom: 1px solid var(--line); }
+input[type="checkbox"] { min-height: 0; }
+select { font: inherit; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: .4rem; }
+fieldset .field { display: grid; align-items: start; gap: .25rem; margin-block: .75rem; }
+fieldset :is(input[type="text"], select) { width: 100%; min-width: 0; }
+input:disabled { opacity: .5; }
+@media (max-width: 880px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .js .toc, .toc { position: static; display: flex; flex-direction: row; flex-wrap: wrap; background: none; border: 0; padding: 0 0 1.5rem; max-height: none; }
+  .js .toc a { padding: .5rem .75rem; }
+}
+html:not(.js) #builder { display: none; }

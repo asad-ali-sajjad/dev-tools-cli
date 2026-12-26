@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>tree-md documentation · dev-tools-cli</title>
+  <meta name="description" content="Map a project folder to Markdown and an interactive HTML viewer, with version history.">
+  <script>
+    document.documentElement.classList.add("js");
+    try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="stylesheet" href="../assets/styles.css">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script src="../assets/docs.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap">
+      <a class="brand" href="../index.html">&gt;_ dev-tools-cli</a>
+      <nav id="nav" aria-label="Main">
+        <a href="../index.html#commands">All commands</a>
+        <a href="../index.html#install">Install</a>
+        <a href="https://github.com/asad-ali-sajjad/dev-tools-cli">GitHub</a>
+      </nav>
+      <button id="theme" type="button" aria-label="Switch theme">◐</button>
+      <button id="menu" type="button" aria-controls="nav" aria-expanded="false">Menu</button>
+    </div>
+    <div class="progress" id="progress"></div>
+  </header>
+
+  <div class="wrap layout">
+    <nav class="toc" aria-label="On this page">
+      <a href="#start">Quick start</a>
+      <a href="#builder">Command builder</a>
+      <a href="#options">Options</a>
+      <a href="#outputs">Output files</a>
+      <a href="#history">History</a>
+      <a href="#viewer">HTML viewer</a>
+      <a href="#ignore">Ignore rules</a>
+      <a href="#internals">How it works</a>
+      <a href="#limits">Limits</a>
+      <a href="#config">Configuration</a>
+    </nav>
+
+    <main id="main" tabindex="-1">
+      <p class="eyebrow">Utility documentation</p>
+      <h1><span>tree-md</span></h1>
+      <p class="lead">Turns the current folder into a readable tree, saves it as Markdown and HTML, and shows which files were added or removed since the last run.</p>
+
+      <section id="start">
+        <h2>Quick start</h2>
+        <pre><code id="c-start">cd path\to\your-project
+tree-md -p     # look first, nothing is written
+tree-md        # save STRUCTURE.md and STRUCTURE.html</code></pre>
+        <button type="button" data-copy="c-start">Copy</button>
+      </section>
+
+      <section id="builder">
+        <h2>Command builder</h2>
+        <p>Choose options to build a command. The sample tree updates for depth and ignored names.</p>
+        <div class="panel">
+          <fieldset>
+            <legend>Options</legend>
+            <label><input type="checkbox" id="b-preview" data-flag="-p"> Preview only</label>
+            <label><input type="checkbox" data-flag="--no-html" data-writes> Markdown only</label>
+            <label><input type="checkbox" data-flag="--no-archive" data-writes> No archive</label>
+            <label class="field">Depth
+              <select id="b-depth"><option value="">Full</option><option>1</option><option>2</option><option>3</option></select>
+            </label>
+            <label class="field">Ignore names
+              <input id="b-ignore" type="text" placeholder="tests docs">
+            </label>
+            <label class="field">Output file
+              <input id="b-out" type="text" placeholder="STRUCTURE.md" data-writes>
+            </label>
+          </fieldset>
+          <div>
+            <pre><code id="b-line">tree-md</code></pre>
+            <button type="button" data-copy="b-line">Copy command</button>
+            <pre><code id="b-tree"></code></pre>
+          </div>
+        </div>
+        <script type="application/json" id="sample">
+          {"src":{"app":{"main.py":0,"utils.py":0},"cli.py":0},"tests":{"test_main.py":0},"docs":{"guide.md":0},"node_modules":{"pkg.js":0},".env":0,"debug.log":0,"README.md":0}
+        </script>
+      </section>
+
+      <section id="options">
+        <h2>Options</h2>
+        <div class="table" tabindex="0" role="region" aria-label="Options table">
+          <table>
+            <thead><tr><th>Option</th><th>Default</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td><code>-p</code>, <code>--preview</code></td><td>Off</td><td>Prints the tree and writes nothing.</td></tr>
+              <tr><td><code>-d N</code>, <code>--depth N</code></td><td>Full</td><td>Limits the folder levels. Use 1 or more.</td></tr>
+              <tr><td><code>-o FILE</code>, <code>--out FILE</code></td><td>STRUCTURE.md</td><td>Sets the Markdown file. HTML takes the same name.</td></tr>
+              <tr><td><code>-i NAME...</code>, <code>--ignore</code></td><td>None</td><td>Skips extra files or folders for this run.</td></tr>
+              <tr><td><code>--html</code></td><td>On</td><td>Writes the HTML viewer.</td></tr>
+              <tr><td><code>--no-html</code>, <code>--md-only</code></td><td>Off</td><td>Writes Markdown only.</td></tr>
+              <tr><td><code>--archive</code></td><td>On</td><td>Copies earlier output into history first.</td></tr>
+              <tr><td><code>--no-archive</code></td><td>Off</td><td>Overwrites without keeping a copy.</td></tr>
+              <tr><td><code>-h</code>, <code>--help</code></td><td></td><td>Shows help.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="outputs">
+        <h2>Output files</h2>
+        <ul class="cards">
+          <li><h3><code>STRUCTURE.md</code></h3><p>Summary, changes, the tree and a command cheat sheet.</p></li>
+          <li><h3><code>STRUCTURE.html</code></h3><p>Self-contained interactive viewer.</p></li>
+          <li><h3><code>.tree-history/</code></h3><p>Numbered copies and <code>manifest.json</code>, the file list used for comparison.</p></li>
+        </ul>
+      </section>
+
+      <section id="history">
+        <h2>History and changes</h2>
+        <p>With archiving on, each run first copies the existing output, even if nothing changed.</p>
+        <pre><code>.tree-history/
+├── STRUCTURE_v1_2026-12-26_17-39-43.md
+├── STRUCTURE_v1_2026-12-26_17-39-43.html
+└── manifest.json</code></pre>
+        <p>The comparison covers added and removed file paths. Edits inside a file are not detected, and a rename appears as one removal and one addition.</p>
+        <p class="callout"><code>--no-archive</code> skips the copies, but <code>manifest.json</code> is still updated.</p>
+      </section>
+
+      <section id="viewer">
+        <h2>HTML viewer</h2>
+        <ul>
+          <li><strong>Tree:</strong> expandable folders, search, and filters by file type. Press <code>/</code> to search.</li>
+          <li><strong>Code:</strong> the plain text tree. It does not show file contents.</li>
+          <li><strong>Changes:</strong> files added and removed.</li>
+          <li>Buttons to expand, collapse, copy the tree and switch theme.</li>
+        </ul>
+      </section>
+
+      <section id="ignore">
+        <h2>Ignore rules</h2>
+        <details><summary>Folders skipped by default</summary><p><code>node_modules .next .nuxt .svelte-kit .git .hg .svn .vercel .netlify .turbo dist build out coverage __pycache__ .pytest_cache .mypy_cache .ruff_cache .venv venv env vendor .cache .tree-history</code></p></details>
+        <details><summary>Files skipped by default</summary><p><code>.DS_Store Thumbs.db desktop.ini backup_version.py generate_tree.py</code> and the extensions <code>.tsbuildinfo .pyc .pyo .log .zip</code></p></details>
+        <h3>Project rules: <code>.treeignore</code></h3>
+        <p>Put one exact name per line, saved as UTF-8 without BOM. Lines starting with <code>#</code> are comments.</p>
+        <pre><code id="c-ignore"># .treeignore
+logs
+secrets.txt</code></pre>
+        <button type="button" data-copy="c-ignore">Copy</button>
+        <p class="callout">Wildcards such as <code>*.tmp</code> and paths such as <code>src/generated</code> do not match. A name is skipped wherever it appears.</p>
+      </section>
+
+      <section id="internals">
+        <h2>How it works</h2>
+        <ol class="cards">
+          <li><h3>1. Guard</h3><p>Refuses Home, Desktop and drive roots.</p></li>
+          <li><h3>2. Scan</h3><p><code>scan_tree()</code> walks folders, sorting folders first.</p></li>
+          <li><h3>3. Compare</h3><p><code>compute_diff()</code> checks the previous manifest.</p></li>
+          <li><h3>4. Archive</h3><p><code>archive_existing_files()</code> saves numbered copies.</p></li>
+          <li><h3>5. Write</h3><p>Creates Markdown, HTML and a new manifest.</p></li>
+        </ol>
+      </section>
+
+      <section id="limits">
+        <h2>Limits and troubleshooting</h2>
+        <details><summary>Many files show as removed</summary><p>One manifest is shared by all runs. Changing depth, ignore names or output file changes what is compared.</p></details>
+        <details><summary>My Markdown was replaced by HTML</summary><p>Don't give <code>-o</code> a name ending in <code>.html</code> unless you also use <code>--no-html</code>.</p></details>
+        <details><summary>Strange characters instead of colours</summary><p>Your terminal may not support ANSI colours. Set the <code>NO_COLOR</code> environment variable.</p></details>
+        <details><summary>A folder looks empty</summary><p>It may be at the depth limit, unreadable, or contain only ignored items.</p></details>
+        <details><summary>Is it safe to publish the output?</summary><p>No file contents are included, but names are, including <code>.env</code>. Review it first.</p></details>
+        <details><summary>Exit codes</summary><p>Normal runs and safety stops return 0. Invalid arguments return 2.</p></details>
+      </section>
+
+      <section id="config">
+        <h2>Configuration</h2>
+        <p>Edit the constants at the top of <code>tree_md.py</code>.</p>
+        <pre><code>DEFAULT_OUTPUT_FILE = "STRUCTURE.md"
+DEFAULT_MAX_DEPTH = None
+ARCHIVE_BY_DEFAULT = True
+DEFAULT_GENERATE_HTML = True
+MAX_DIFF_ITEMS_IN_MD = 40
+SHOW_STATS = True
+INCLUDE_CLI_CHEATSHEET = True</code></pre>
+      </section>
+    </main>
+  </div>
+  <footer><div class="wrap">MIT licensed · <a href="../index.html">Back to home</a></div></footer>
+  <p id="announce" class="sr" role="status"></p>
+</body>
+</html>
