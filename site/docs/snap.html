@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>snap documentation · dev-tools-cli</title>
+  <meta name="description" content="Create versioned zip snapshots of your source code, with secret warnings and restore notes.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b5cad'/><path d='M8 9l8 7-8 7M18 23h7' stroke='white' stroke-width='3' fill='none'/></svg>">
+  <script>
+    document.documentElement.classList.add("js");
+    try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="stylesheet" href="../assets/styles.css">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script src="../assets/docs.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap">
+      <a class="brand" href="../index.html">&gt;_ dev-tools-cli</a>
+      <nav id="nav" aria-label="Main">
+        <a href="../index.html#commands">All commands</a>
+        <a href="../index.html#install">Install</a>
+        <a href="https://github.com/asad-ali-sajjad/dev-tools-cli">GitHub</a>
+      </nav>
+      <button id="theme" type="button" aria-label="Switch theme">◐</button>
+      <button id="menu" type="button" aria-controls="nav" aria-expanded="false">Menu</button>
+    </div>
+    <div class="progress" id="progress"></div>
+  </header>
+
+  <div class="wrap layout">
+    <nav class="toc" aria-label="On this page">
+      <a href="#start">Quick start</a>
+      <a href="#builder">Command builder</a>
+      <a href="#options">Options</a>
+      <a href="#contents">What goes in</a>
+      <a href="#secrets">Secrets</a>
+      <a href="#restore">Restore</a>
+      <a href="#internals">How it works</a>
+      <a href="#limits">Limits</a>
+      <a href="#config">Configuration</a>
+    </nav>
+
+    <main id="main" tabindex="-1">
+      <p class="eyebrow">Utility documentation</p>
+      <h1><span>snap</span></h1>
+      <p class="lead">Saves a clean, versioned zip of the current project, without dependencies or build folders.</p>
+
+      <section id="start">
+        <h2>Quick start</h2>
+        <pre><code id="c-start">cd path\to\your-project
+snap           # asks for a version tag and output folder
+snap v2 -y     # no questions</code></pre>
+        <button type="button" data-copy="c-start">Copy</button>
+        <p>Zips go to your Desktop by default. An existing file is never overwritten; a number is added instead.</p>
+      </section>
+
+      <section id="builder">
+        <h2>Command builder</h2>
+        <div class="panel">
+          <fieldset>
+            <legend>Options</legend>
+            <label><input type="radio" name="mode" value="" checked> Create snapshot</label>
+            <label><input type="radio" name="mode" value="--scan-only"> Scan for secrets only</label>
+            <label><input type="radio" name="mode" value="--env-only"> Update .env.example only</label>
+            <label class="field">Version tag <input id="s-tag" type="text" placeholder="v1"></label>
+            <label class="field">Project folder <input id="s-name" type="text" value="my-app"></label>
+            <label><input type="checkbox" id="s-yes"> Skip questions (-y)</label>
+          </fieldset>
+          <div>
+            <pre><code id="snap-line">snap</code></pre>
+            <button type="button" data-copy="snap-line">Copy command</button>
+            <p id="snap-result" class="callout" role="status"></p>
+          </div>
+        </div>
+      </section>
+
+      <section id="options">
+        <h2>Options</h2>
+        <div class="table" tabindex="0" role="region" aria-label="Options table">
+          <table>
+            <thead><tr><th>Argument</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td><code>TAG</code></td><td>Suggested version label, such as <code>v2-auth</code>. Unusual characters become hyphens.</td></tr>
+              <tr><td><code>-y</code>, <code>--yes</code></td><td>Accepts the tag and default folder without asking.</td></tr>
+              <tr><td><code>--scan-only</code></td><td>Checks for secrets and creates nothing. Shows up to 10 findings.</td></tr>
+              <tr><td><code>--env-only</code></td><td>Adds missing keys to <code>.env.example</code> and creates no zip.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="contents">
+        <h2>What goes in the zip</h2>
+        <details open><summary>Folders left out</summary><p><code>node_modules .next .nuxt .svelte-kit .vercel .netlify .turbo .parcel-cache dist build out .venv venv env __pycache__ .pytest_cache .mypy_cache .ruff_cache vendor coverage .cache .git .hg .svn</code></p></details>
+        <details><summary>Files left out</summary><p><code>.DS_Store Thumbs.db desktop.ini backup_version.py generate_tree.py</code>, extensions <code>.tsbuildinfo .pyc .pyo .pyd .log .zip .tar .gz</code>, and files starting with <code>.env</code> except <code>.env.example</code>, <code>.env.template</code> and <code>.env.sample</code>.</p></details>
+        <p class="callout">Folders are matched by name at any depth. Source code inside a folder called <code>build</code>, <code>out</code>, <code>env</code> or <code>vendor</code> is left out. Git history is not included.</p>
+      </section>
+
+      <section id="secrets">
+        <h2>Secrets</h2>
+        <p>Text files up to 256 KB are checked for some API key formats, GitHub tokens, AWS access keys, private key blocks and database addresses with passwords.</p>
+        <p class="callout">This is a warning, not a filter: <strong>a file with a detected secret is still zipped</strong>. Files such as <code>.pem</code> keys or <code>prod.env</code> are included and not scanned. Check a zip before sharing it.</p>
+      </section>
+
+      <section id="restore">
+        <h2>Restore a snapshot</h2>
+        <p>Unzip it and open <code>RESTORE.md</code>. It records the date, Git branch and commit, file count and setup commands detected from your project.</p>
+        <pre><code id="c-restore">Expand-Archive my-app-v1.zip -DestinationPath restored</code></pre>
+        <button type="button" data-copy="c-restore">Copy</button>
+        <p>Use your zip's real name. Recreate <code>.env</code> yourself from <code>.env.example</code>.</p>
+      </section>
+
+      <section id="internals">
+        <h2>How it works</h2>
+        <ol class="cards">
+          <li><h3>1. Guard</h3><p>Refuses Home, Desktop and drive roots.</p></li>
+          <li><h3>2. Ask</h3><p>Tag and folder, unless <code>-y</code>.</p></li>
+          <li><h3>3. Sync</h3><p>Adds missing key names to <code>.env.example</code>.</p></li>
+          <li><h3>4. Zip</h3><p>Walks the project, skipping and scanning.</p></li>
+          <li><h3>5. Verify</h3><p>Checks the zip and prints a short SHA-256.</p></li>
+        </ol>
+      </section>
+
+      <section id="limits">
+        <h2>Limits and troubleshooting</h2>
+        <details><summary>The zip isn't on my Desktop</summary><p>A Desktop synced by OneDrive may be in a different place. Check the printed location or set <code>CUSTOM_OUTPUT_DIR</code>.</p></details>
+        <details><summary>It stopped with a file error</summary><p>A locked or unreadable file stops the run. Delete the partial zip, close the program using the file and retry.</p></details>
+        <details><summary>My own RESTORE.md</summary><p>The generated file uses the same name at the zip's root. Rename yours or turn the manifest off.</p></details>
+        <details><summary>Exit codes</summary><p>Safety stops and secret findings still return 0, so don't rely on the code in automation.</p></details>
+      </section>
+
+      <section id="config">
+        <h2>Configuration</h2>
+        <p>Edit the constants at the top of <code>snap.py</code>. With <code>SCAN_FOR_SECRETS</code> off, the summary still says “Clean”.</p>
+        <pre><code>CUSTOM_OUTPUT_DIR = None
+DEFAULT_VERSION_TAG = "v1"
+INCLUDE_DATE_IN_NAME = True
+EXCLUDE_SECRET_ENV = True
+AUTO_SYNC_ENV_EXAMPLE = True
+SCAN_FOR_SECRETS = True
+INCLUDE_RESTORE_MANIFEST = True
+VERIFY_ZIP_INTEGRITY = True
+COMPRESSION_LEVEL = 6
+EXTRA_IGNORE_DIRS = set()
+EXTRA_IGNORE_EXTENSIONS = set()</code></pre>
+      </section>
+    </main>
+  </div>
+  <footer><div class="wrap">MIT licensed · <a href="../index.html">Back to home</a></div></footer>
+  <p id="announce" class="sr" role="status"></p>
+</body>
+</html>

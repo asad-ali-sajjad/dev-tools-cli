@@ -81,3 +81,30 @@ if ($("#sample")) {
   $("#builder").addEventListener("change", update);
   update();
 }
+
+
+// snap command builder
+if ($("#snap-line")) {
+  const clean = (text, fallback) =>
+    text.trim().replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || fallback;
+  function updateSnap() {
+    const mode = $('input[name="mode"]:checked').value;
+    ["#s-tag", "#s-name", "#s-yes"].forEach((id) => { $(id).disabled = Boolean(mode); });
+    const tag = $("#s-tag").value.trim() ? clean($("#s-tag").value, "v1") : "";
+    const parts = ["snap"];
+    if (mode) parts.push(mode);
+    else {
+      if (tag) parts.push(tag);
+      if ($("#s-yes").checked) parts.push("-y");
+    }
+    $("#snap-line").textContent = parts.join(" ");
+    const project = clean($("#s-name").value.toLowerCase(), "project");
+    const date = new Date().toLocaleDateString("en-CA");
+    $("#snap-result").textContent = mode === "--scan-only" ? "Reports possible secrets. No zip is made."
+      : mode === "--env-only" ? "Updates .env.example. No zip is made."
+      : `Default file name: ${project}-${tag || "v1"}-${date}.zip`;
+  }
+  $("#builder").addEventListener("input", updateSnap);
+  $("#builder").addEventListener("change", updateSnap);
+  updateSnap();
+}

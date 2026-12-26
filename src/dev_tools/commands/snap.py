@@ -118,6 +118,8 @@ SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ),
 ]
 
+ENV_KEY = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$")
+
 
 class UI:
     """ANSI terminal styling with automatic Windows console support."""
@@ -233,40 +235,41 @@ def get_git_info(project_root: Path) -> str:
         return "Git metadata unreadable"
 
 
+def read_env_keys(path: Path) -> list[str]:
+    keys: list[str] = []
+    quote = ""
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        if quote:  # inside a multi-line value: never copy it
+            if quote in line:
+                quote = ""
+            continue
+        match = ENV_KEY.match(line)
+        if not match:
+            continue
+        key, value = match.groups()
+        keys.append(key)
+        if value[:1] in ("'", '"') and value[0] not in value[1:]:
+            quote = value[0]
+    return keys
+
+
 def sync_env_example(project_root: Path) -> str:
-    """Strips secret values from .env (or .env.local) into .env.example safely."""
-    source_env = None
-    for candidate_name in (".env", ".env.local"):
-        candidate_path = project_root / candidate_name
-        if candidate_path.exists() and candidate_path.is_file():
-            source_env = candidate_path
-            break
-
-    if source_env is None:
+    """Add missing key names to .env.example. Values are never copied."""
+    source = next(
+        (project_root / n for n in (".env", ".env.local") if (project_root / n).is_file()), None
+    )
+    if source is None:
         return "Skipped (no .env file found)"
-
-    sanitized_lines: list[str] = []
-    key_count = 0
-
-    for raw_line in source_env.read_text(encoding="utf-8").splitlines():
-        stripped = raw_line.strip()
-        if not stripped or stripped.startswith("#") or "=" not in raw_line:
-            sanitized_lines.append(raw_line)
-        else:
-            key, _ = raw_line.split("=", 1)
-            sanitized_lines.append(f"{key.strip()}=")
-            key_count += 1
-
-    new_content = "\n".join(sanitized_lines) + "\n"
-    example_path = project_root / ".env.example"
-
-    if example_path.exists():
-        existing_content = example_path.read_text(encoding="utf-8")
-        if existing_content == new_content:
-            return f"Up to date ({key_count} keys from {source_env.name})"
-
-    example_path.write_text(new_content, encoding="utf-8")
-    return f"Updated ({key_count} keys synced from {source_env.name})"
+    example = project_root / ".env.example"
+    text = example.read_text(encoding="utf-8-sig") if example.is_file() else ""
+    have = set(read_env_keys(example)) if example.is_file() else set()
+    missing = [k for k in dict.fromkeys(read_env_keys(source)) if k not in have]
+    if not missing:
+        return f"Up to date (checked {source.name})"
+    if text and not text.endswith("\n"):
+        text += "\n"
+    example.write_text(text + "".join(f"{k}=\n" for k in missing), encoding="utf-8")
+    return f"Added {len(missing)} key(s) from {source.name}"
 
 
 def scan_file_for_secrets(full_path: Path, rel_posix: str) -> list[str]:
@@ -363,6 +366,11 @@ def run_secret_scan_only(project_root: Path, ignore_dirs: set[str], ignore_exts:
 
 
 def run_backup() -> None:
+    known = {"-y", "--yes", "--env-only", "--scan-only"}
+    if any(a.startswith("-") and a not in known for a in sys.argv[1:]):
+        print("Usage: snap [TAG] [-y] [--scan-only | --env-only]")
+        return
+
     # Targets whichever project directory your terminal is currently inside
     project_root = Path.cwd().resolve()
 
@@ -506,15 +514,14 @@ def run_backup() -> None:
             )
             zf.writestr(f"{project_name}-{version}/RESTORE.md", manifest)
 
-        # Verify CRC integrity of all archived entries
-        integrity_status = "Skipped"
-        if VERIFY_ZIP_INTEGRITY:
-            corrupt_entry = zf.testzip()
-            integrity_status = (
-                f"Corrupt entry: {corrupt_entry}"
-                if corrupt_entry
-                else f"Verified OK (sha256:{compute_sha256_short(output_path)})"
-            )
+    integrity_status = "Skipped"
+    if VERIFY_ZIP_INTEGRITY:
+        with zipfile.ZipFile(output_path) as check:
+            bad = check.testzip()
+        integrity_status = (
+            f"Corrupt entry: {bad}" if bad
+            else f"Verified OK (sha256:{compute_sha256_short(output_path)})"
+        )
 
     elapsed_ms = (time.perf_counter() - start_time) * 1000
     zip_bytes = output_path.stat().st_size

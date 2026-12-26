@@ -17,3 +17,7 @@ input:disabled { opacity: .5; }
   .js .toc a { padding: .5rem .75rem; }
 }
 html:not(.js) #builder { display: none; }
+
+
+/* snap command builder */
+input[type="radio"] { min-height: 0; }

@@ -10,7 +10,7 @@ const still = matchMedia("(prefers-reduced-motion: reduce)");
 const COMMANDS = {
   snap: { group: "Maintain", desc: "Creates a clean, versioned zip of your source.",
     points: ["Skips heavy build folders", "Leaves out secret .env files", "Useful before a risky change"],
-    flags: [], out: "Scanning project...\nSnapshot created: my-app-v1.zip" },
+    flags: [["-y", "No questions"], ["--scan-only", "Secret scan only"], ["--env-only", "Update .env.example only"]], out: "Scanning project...\nSnapshot created: my-app-v1.zip" },
   "tree-md": { group: "Understand", desc: "Maps your folders into STRUCTURE.md.",
     points: ["Sorted, readable tree", "Keeps earlier versions", "Optional HTML viewer"],
     flags: [["-p", "Preview only"], ["-d 2", "Two levels deep"], ["--html", "HTML viewer"], ["--no-archive", "Skip history"]],
@@ -104,6 +104,10 @@ function show(name) {
   $("#cmd-flags").replaceChildren(make("legend", "Options"), ...rows);
   $("#cmd-flags").hidden = !rows.length;
   updateLine();
+  const docsLink = $("#cmd-docs");
+  docsLink.hidden = !["snap", "tree-md"].includes(name);
+  docsLink.href = `docs/${name}.html`;
+  docsLink.textContent = `Read ${name} docs →`;
   panel.classList.remove("swap");
   void panel.offsetWidth;
   panel.classList.add("swap");
