@@ -3,8 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>dev-tools-cli: project chores, one command each</title>
-  <meta name="description" content="Zero-dependency Python CLI toolkit for Windows: snapshots, trees, LLM context, cleanup and TODO audits.">
+  <title>dev-tools-cli: eight Python tools for everyday project chores</title>
+  <meta name="description" content="Zero-dependency Python CLI toolkit for Windows: snapshots, directory trees, LLM context, cleanup, TODO audits and HTML tools.">
+  <meta property="og:title" content="dev-tools-cli">
+  <meta property="og:description" content="Project chores, one command each.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b5cad'/><path d='M8 9l8 7-8 7M18 23h7' stroke='white' stroke-width='3' fill='none'/></svg>">
   <script>
     document.documentElement.classList.add("js");
     try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
@@ -17,91 +20,139 @@
   <header class="bar">
     <div class="wrap">
       <a class="brand" href="#main">&gt;_ dev-tools-cli</a>
-      <nav aria-label="Main">
+      <nav id="nav" aria-label="Main">
         <a href="#commands">Commands</a>
+        <a href="#playground">Playground</a>
+        <a href="#architecture">How it works</a>
+        <a href="#files">Project</a>
         <a href="#install">Install</a>
-        <a href="#safety">Safety</a>
         <a href="https://github.com/asad-ali-sajjad/dev-tools-cli">GitHub</a>
       </nav>
-      <button id="theme" type="button">Dark theme</button>
+      <button id="theme" type="button" aria-label="Switch theme">◐</button>
+      <button id="menu" type="button" aria-controls="nav" aria-expanded="false">Menu</button>
     </div>
+    <div class="progress" id="progress"></div>
   </header>
 
   <main id="main" tabindex="-1">
     <section class="wrap hero">
       <div>
-        <p class="eyebrow">Python · Windows · MIT</p>
+        <p class="eyebrow">Python · Windows · MIT licensed</p>
         <h1>Project chores, <span>one command each.</span></h1>
-        <p class="lead">Snapshot, map, pack and clean any project from your terminal. No runtime dependencies.</p>
+        <p class="lead">Eight tools that snapshot, map, pack, clean and audit whichever folder your terminal is in.</p>
         <p class="actions">
-          <a class="btn" href="#install">Get started</a>
-          <a class="btn alt" href="#commands">See commands</a>
+          <a class="btn primary" href="#install">Get started</a>
+          <a class="btn" href="#playground">Try it in the browser</a>
         </p>
+        <dl class="stats">
+          <div><dt>Commands</dt><dd data-count="8">8</dd></div>
+          <div><dt>Runtime dependencies</dt><dd>0</dd></div>
+          <div><dt>Entry point for all</dt><dd>1</dd></div>
+        </dl>
       </div>
-      <figure>
-        <div class="tabs" data-label="Example commands">
-          <div data-tab="tree-md"><h2>tree-md</h2><pre><code>&gt; tree-md -p
-my-app/
-├── src/
-│   └── main.py
-└── README.md</code></pre></div>
-          <div data-tab="ctx"><h2>ctx</h2><pre><code>&gt; ctx -g
-Packing changed files...
-Copied to clipboard.</code></pre></div>
-          <div data-tab="clean-repo"><h2>clean-repo</h2><pre><code>&gt; clean-repo -d
-Would remove: dist/, __pycache__/
-Dry run: nothing deleted.</code></pre></div>
-        </div>
-        <figcaption>Illustrative output, shortened.</figcaption>
+      <figure class="term">
+        <div class="term-bar"><span aria-hidden="true">● ● ●</span><button id="pause" type="button">Pause</button></div>
+        <pre id="hero-term" aria-hidden="true"></pre>
+        <figcaption>Animated illustration of typical commands, not real output.</figcaption>
       </figure>
     </section>
 
-    <section class="wrap" id="commands" aria-labelledby="commands-title">
-      <h2 id="commands-title">Eight commands</h2>
-      <div class="filters">
-        <label for="search">Search commands</label>
-        <input id="search" type="search" placeholder="Try “zip” or “HTML”">
-        <div role="group" aria-label="Category">
-          <button type="button" data-filter="all" aria-pressed="true">All</button>
-          <button type="button" data-filter="understand" aria-pressed="false">Understand</button>
-          <button type="button" data-filter="maintain" aria-pressed="false">Maintain</button>
-          <button type="button" data-filter="html" aria-pressed="false">Files &amp; HTML</button>
+    <section class="wrap" id="story" aria-labelledby="story-t">
+      <h2 id="story-t">From loose scripts to one toolkit</h2>
+      <ol class="cards">
+        <li><h3>1. The need</h3><p>The same chores kept returning in every project.</p></li>
+        <li><h3>2. The scripts</h3><p>Small Python files and <code>.bat</code> launchers that worked from any folder.</p></li>
+        <li><h3>3. The package</h3><p>Shared safety and UI code, tests, CI and one <code>dev-tools</code> router.</p></li>
+      </ol>
+    </section>
+
+    <section class="wrap" id="commands" aria-labelledby="commands-t">
+      <h2 id="commands-t">Explore all eight commands</h2>
+      <p>Pick a tool, then switch options on to build your command.</p>
+      <div id="cmd-tabs" class="pills" role="tablist" aria-label="Commands"></div>
+      <div id="cmd-panel" class="panel" role="tabpanel" tabindex="0">
+        <div>
+          <p class="eyebrow" id="cmd-group"></p>
+          <h3 id="cmd-name"></h3>
+          <p id="cmd-desc"></p>
+          <ul id="cmd-points"></ul>
+        </div>
+        <div>
+          <fieldset id="cmd-flags"><legend>Options</legend></fieldset>
+          <pre><code id="cmd-line"></code></pre>
+          <button type="button" data-copy="cmd-line">Copy command</button>
         </div>
       </div>
-      <p id="count" role="status"></p>
-      <ul class="cards">
-        <li data-cat="maintain"><h3><code>snap</code></h3><p>Creates a clean zip snapshot of your source.</p><pre data-copy><code>snap</code></pre></li>
-        <li data-cat="understand"><h3><code>tree-md</code></h3><p>Writes a Markdown directory tree and keeps history.</p><pre data-copy><code>tree-md -p</code></pre></li>
-        <li data-cat="understand"><h3><code>ctx</code></h3><p>Packs source files for an LLM prompt.</p><pre data-copy><code>ctx -g</code></pre></li>
-        <li data-cat="maintain"><h3><code>clean-repo</code></h3><p>Removes dependencies, builds and caches.</p><pre data-copy><code>clean-repo -d</code></pre></li>
-        <li data-cat="understand"><h3><code>todo</code></h3><p>Finds TODO, FIXME, BUG and other comments.</p><pre data-copy><code>todo -t fixme bug</code></pre></li>
-        <li data-cat="html"><h3><code>grab</code></h3><p>Collects selected files.</p><pre data-copy><code>grab --help</code></pre></li>
-        <li data-cat="html"><h3><code>bundle</code></h3><p>Bundles HTML and assets into one file.</p><pre data-copy><code>bundle --help</code></pre></li>
-        <li data-cat="html"><h3><code>split</code></h3><p>Splits bundled HTML back into parts.</p><pre data-copy><code>split --help</code></pre></li>
-      </ul>
+      <noscript><p>snap, tree-md, ctx, clean-repo, todo, grab, bundle, split. Run any of them with --help.</p></noscript>
     </section>
 
-    <section class="wrap" id="install" aria-labelledby="install-title">
-      <h2 id="install-title">Install</h2>
-      <p>You need Windows, Python 3.10+ and Git.</p>
-      <div class="tabs" data-label="Install method">
-        <div data-tab="Clone"><h3>Clone</h3><pre data-copy><code>git clone https://github.com/asad-ali-sajjad/dev-tools-cli.git
-cd dev-tools-cli
-powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1</code></pre></div>
-        <div data-tab="pipx"><h3>pipx</h3><pre data-copy><code>pipx install git+https://github.com/asad-ali-sajjad/dev-tools-cli.git</code></pre></div>
+    <section class="wrap" id="playground" aria-labelledby="play-t">
+      <h2 id="play-t">Playground</h2>
+      <p>A safe simulation. Nothing runs on your computer. Type <code>help</code> to begin.</p>
+      <div class="term">
+        <pre id="log" role="log" aria-label="Terminal output" tabindex="0"></pre>
+        <form id="form">
+          <label for="input">&gt;<span class="sr"> Command</span></label>
+          <input id="input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ctx -g">
+          <button type="submit">Run</button>
+        </form>
       </div>
+      <div id="quick" class="pills"></div>
     </section>
 
-    <section class="wrap" id="safety" aria-labelledby="safety-title">
-      <h2 id="safety-title">Careful by default</h2>
+    <section class="wrap" id="architecture" aria-labelledby="arch-t">
+      <h2 id="arch-t">How it works</h2>
+      <p>Select a step to follow a command from your keyboard to your project.</p>
+      <ol id="flow" class="flow">
+        <li><button type="button" aria-pressed="true" data-info="You type a short command such as ctx, or dev-tools ctx, inside any project.">You type</button></li>
+        <li><button type="button" aria-pressed="false" data-info="A pip entry point or a .bat shim in bin/ starts the Python package.">Launcher</button></li>
+        <li><button type="button" aria-pressed="false" data-info="cli.py maps the command name to the matching module in commands/.">Router</button></li>
+        <li><button type="button" aria-pressed="false" data-info="The command reuses _core/ for safety checks, ignore rules, formatting and terminal colours.">Shared core</button></li>
+        <li><button type="button" aria-pressed="false" data-info="Work happens in your current folder, known in Python as Path.cwd().">Your project</button></li>
+      </ol>
+      <p id="flow-info" class="callout" role="status"></p>
+    </section>
+
+    <section class="wrap" id="files" aria-labelledby="files-t">
+      <h2 id="files-t">Inside the repository</h2>
+      <label for="search">Search files</label>
+      <input id="search" type="search" placeholder="Try “safety” or “test”">
+      <p id="file-count" role="status"></p>
+      <div id="tree" class="tree"></div>
+    </section>
+
+    <section class="wrap" id="safety" aria-labelledby="safe-t">
+      <h2 id="safe-t">Careful by default</h2>
       <ul class="cards">
         <li><h3>Guarded folders</h3><p>Home, Desktop and drive roots are blocked.</p></li>
-        <li><h3>Preview first</h3><p>Run <code>clean-repo -d</code> to see what would go.</p></li>
-        <li><h3>Check before sharing</h3><p><code>.env</code> files are excluded, but secrets can hide elsewhere.</p></li>
+        <li><h3>Preview first</h3><p><code>clean-repo -d</code> shows what would be removed.</p></li>
+        <li><h3>Secrets</h3><p><code>.env</code> files are left out of snapshots and context. Secrets can still sit in other files, so review before sharing.</p></li>
+        <li><h3>Tested</h3><p>Pytest and Ruff checks run in GitHub Actions.</p></li>
       </ul>
+    </section>
+
+    <section class="wrap" id="install" aria-labelledby="install-t">
+      <h2 id="install-t">Install in a minute</h2>
+      <p>Requires Windows, Python 3.10+ and Git.</p>
+      <h3>Clone and install</h3>
+      <pre><code id="i-clone">git clone https://github.com/asad-ali-sajjad/dev-tools-cli.git
+cd dev-tools-cli
+powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1</code></pre>
+      <button type="button" data-copy="i-clone">Copy</button>
+      <h3>Or use pipx</h3>
+      <pre><code id="i-pipx">pipx install git+https://github.com/asad-ali-sajjad/dev-tools-cli.git</code></pre>
+      <button type="button" data-copy="i-pipx">Copy</button>
+    </section>
+
+    <section class="wrap" id="faq" aria-labelledby="faq-t">
+      <h2 id="faq-t">Questions</h2>
+      <details><summary>Does it work on macOS or Linux?</summary><p>It is built and intended for Windows. Other systems are not promised.</p></details>
+      <details><summary>Does it upload my code?</summary><p><code>ctx</code> prepares text on your machine. You decide where to paste it.</p></details>
+      <details><summary>Can I add my own tool?</summary><p>Yes. Add a module with <code>main()</code> in <code>commands/</code>, register it in <code>cli.py</code> and <code>pyproject.toml</code>, then add a test.</p></details>
     </section>
   </main>
 
-  <footer class="wrap">MIT licensed · <a href="https://github.com/asad-ali-sajjad/dev-tools-cli">Source on GitHub</a></footer>
+  <footer><div class="wrap">MIT licensed · <a href="https://github.com/asad-ali-sajjad/dev-tools-cli">Source on GitHub</a> · <a href="#main">Back to top</a></div></footer>
+  <p id="announce" class="sr" role="status"></p>
 </body>
 </html>
