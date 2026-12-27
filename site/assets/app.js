@@ -105,7 +105,7 @@ function show(name) {
   $("#cmd-flags").hidden = !rows.length;
   updateLine();
   const docsLink = $("#cmd-docs");
-  docsLink.hidden = !["snap", "tree-md", "clean-repo", "todo"].includes(name);
+  docsLink.hidden = !["snap", "tree-md", "clean-repo", "todo", "ctx"].includes(name);
   docsLink.href = `docs/${name}.html`;
   docsLink.textContent = `Read ${name} docs →`;
   panel.classList.remove("swap");

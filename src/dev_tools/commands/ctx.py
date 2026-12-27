@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import subprocess
 import time
 from collections.abc import Sequence
@@ -61,9 +62,6 @@ IGNORE_FILES: set[str] = {
     "CONTEXT.md",
     "CONTEXT.txt",
     "STRUCTURE.md",
-    "backup_version.py",
-    "generate_tree.py",
-    "pack_context.py",
 }
 
 IGNORE_EXTENSIONS: set[str] = {
@@ -192,7 +190,7 @@ def load_local_ignores(root_dir: Path) -> set[str]:
         if p.is_file():
             ignores.update(
                 line.strip().rstrip("/")
-                for line in p.read_text(encoding="utf-8", errors="ignore").splitlines()
+                for line in p.read_text(encoding="utf-8-sig", errors="ignore").splitlines()
                 if line.strip() and not line.strip().startswith("#")
             )
     return ignores
@@ -227,6 +225,13 @@ def should_skip_file(
         skipped_reasons["secret .env"] += 1
         return True
 
+    lower = name.lower()
+    if lower in {".npmrc", ".pypirc", "id_rsa", "id_ed25519"} or lower.endswith(
+        (".pem", ".key", ".pfx", ".p12", ".env")
+    ):
+        skipped_reasons["secret .env"] += 1
+        return True
+
     ext = file_path.suffix.lower()
     if ext in IGNORE_EXTENSIONS or name.endswith(".min.js") or name.endswith(".min.css"):
         skipped_reasons["assets/binaries"] += 1
@@ -256,26 +261,21 @@ def should_skip_file(
 
 
 def get_git_files(root_dir: Path, staged_only: bool = False) -> list[Path] | None:
+    commands = [["diff", "--name-only", "--relative", "--cached", "-z"]]
+    if not staged_only:
+        commands += [
+            ["diff", "--name-only", "--relative", "-z"],
+            ["ls-files", "--others", "--exclude-standard", "-z"],
+        ]
+    names: set[str] = set()
     try:
-        if staged_only:
-            cmd = ["git", "diff", "--name-only", "--cached"]
-        else:
-            cmd = ["git", "status", "--porcelain"]
-        res = subprocess.run(cmd, cwd=root_dir, capture_output=True, text=True, check=True)
-        paths: list[Path] = []
-        for line in res.stdout.splitlines():
-            if not line.strip():
-                continue
-            rel = line.strip() if staged_only else line[3:].strip()
-            if " -> " in rel:
-                rel = rel.split(" -> ")[-1].strip()
-            rel = rel.strip('"')
-            candidate = (root_dir / rel).resolve()
-            if candidate.is_file() and root_dir in candidate.parents:
-                paths.append(candidate)
-        return sorted(set(paths), key=lambda p: p.relative_to(root_dir).as_posix().lower())
-    except (subprocess.SubprocessError, FileNotFoundError):
+        for args in commands:
+            res = subprocess.run(["git", *args], cwd=root_dir, capture_output=True, check=True)
+            names.update(n for n in res.stdout.decode("utf-8", "replace").split("\0") if n)
+    except (subprocess.SubprocessError, OSError):
         return None
+    files = (root_dir / n for n in names if (root_dir / n).is_file())
+    return sorted(files, key=lambda p: p.as_posix().lower())
 
 
 def collect_candidate_files(
@@ -411,7 +411,9 @@ def format_bundle(
                 pad = len(str(len(lines)))
                 raw_text = "\n".join(f"{i:>{pad}} | {ln}" for i, ln in enumerate(lines, 1))
             lang = LANG_MAP.get(f.suffix.lower(), "")
-            sections.append(f"### `{rel}`\n\n```{lang}\n{raw_text}\n```\n")
+            longest = max((len(m) for m in re.findall(r"`{3,}", raw_text)), default=2)
+            fence = "`" * (longest + 1)
+            sections.append(f"### `{rel}`\n\n{fence}{lang}\n{raw_text}\n{fence}\n")
     else:
         sections.append(f"PROJECT CONTEXT: {root_dir.name} ({len(files)} files)")
         sections.append("=" * 72 + "\n")
@@ -541,6 +543,10 @@ def run_context_packer(argv: Sequence[str] | None = None) -> int:
         "unreadable": 0,
     }
 
+    if args.paths and (args.git or args.staged):
+        print(ui.red("Use paths or Git options, not both."))
+        return 2
+
     if args.git or args.staged:
         git_candidates = get_git_files(root_dir, staged_only=args.staged)
         if git_candidates is None:
@@ -564,6 +570,10 @@ def run_context_packer(argv: Sequence[str] | None = None) -> int:
             args.max_kb * 1024,
             skipped_reasons,
         )
+
+    if args.out and args.out != "AUTO":
+        out_file = (root_dir / args.out).resolve()
+        files = [f for f in files if f.resolve() != out_file]
 
     if args.interactive:
         files = interactive_pick(root_dir, files)
@@ -614,7 +624,7 @@ def run_context_packer(argv: Sequence[str] | None = None) -> int:
     if saved_path:
         dest_parts.append(saved_path.name)
     if not dest_parts:
-        dest_parts.append("None (--no-clip without -o)")
+        dest_parts.append("None (nothing copied or saved)")
 
     width = 68
     border = "=" * width

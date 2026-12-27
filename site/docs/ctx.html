@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ctx documentation · dev-tools-cli</title>
+  <meta name="description" content="Pack project source into one Markdown or tagged text bundle for an AI model.">
+  <script>
+    document.documentElement.classList.add("js");
+    try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="stylesheet" href="../assets/styles.css">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script src="../assets/docs.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap">
+      <a class="brand" href="../index.html">&gt;_ dev-tools-cli</a>
+      <nav id="nav" aria-label="Main">
+        <a href="../index.html#commands">All commands</a>
+        <a href="../index.html#install">Install</a>
+        <a href="https://github.com/asad-ali-sajjad/dev-tools-cli">GitHub</a>
+      </nav>
+      <button id="theme" type="button" aria-label="Switch theme">◐</button>
+      <button id="menu" type="button" aria-controls="nav" aria-expanded="false">Menu</button>
+    </div>
+    <div class="progress" id="progress"></div>
+  </header>
+
+  <div class="wrap layout">
+    <nav class="toc" aria-label="On this page">
+      <a href="#start">Quick start</a>
+      <a href="#builder">Command builder</a>
+      <a href="#options">Options</a>
+      <a href="#output">Output</a>
+      <a href="#skipped">What is skipped</a>
+      <a href="#limits">Limits</a>
+    </nav>
+    <main id="main" tabindex="-1">
+      <p class="eyebrow">Utility documentation</p>
+      <h1><span>ctx</span></h1>
+      <p class="lead">Packs your source files into one bundle and copies it to the clipboard, ready to paste into an AI model.</p>
+
+      <section id="start">
+        <h2>Quick start</h2>
+        <pre><code id="c-start">ctx                  # whole project
+ctx -g -n            # changed files, numbered lines
+ctx src -e py        # Python files in src
+ctx -i               # pick from a list</code></pre>
+        <button type="button" data-copy="c-start">Copy</button>
+        <p class="callout">Read the bundle before sharing it. Secrets written inside source or config files are <strong>not</strong> detected.</p>
+      </section>
+
+      <section id="builder" data-builder="ctx">
+        <h2>Command builder</h2>
+        <div class="panel">
+          <fieldset>
+            <legend>Options</legend>
+            <label class="field">Paths (not with Git options) <input type="text" data-path placeholder="src README.md"></label>
+            <label class="field">Extensions <input type="text" data-arg="-e" placeholder="py tsx"></label>
+            <label class="field">Exclude names <input type="text" data-arg="-x" placeholder="tests docs"></label>
+            <label><input type="checkbox" data-flag="-i"> Pick files</label>
+            <label><input type="checkbox" data-flag="-g"> Git changes</label>
+            <label><input type="checkbox" data-flag="--staged"> Staged only</label>
+            <label><input type="checkbox" data-flag="-n"> Line numbers</label>
+            <label><input type="checkbox" data-flag="--txt"> Tagged text</label>
+            <label><input type="checkbox" data-flag="-o"> Save to file</label>
+            <label><input type="checkbox" data-flag="--no-clip"> Don't copy</label>
+          </fieldset>
+          <div>
+            <pre><code id="ctx-line" data-line></code></pre>
+            <button type="button" data-copy="ctx-line">Copy command</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="options">
+        <h2>Options</h2>
+        <div class="table" tabindex="0" role="region" aria-label="Options table">
+          <table>
+            <thead><tr><th>Argument</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td><code>paths</code></td><td>Packs only these files or folders.</td></tr>
+              <tr><td><code>-e</code>, <code>--ext</code></td><td>Includes only these extensions.</td></tr>
+              <tr><td><code>-x</code>, <code>--exclude</code></td><td>Skips files or folders with these exact names.</td></tr>
+              <tr><td><code>-i</code>, <code>--interactive</code></td><td>Lists files. Answer like <code>1,3-5</code> or <code>all</code>.</td></tr>
+              <tr><td><code>-g</code>, <code>--git</code></td><td>Uncommitted and new files.</td></tr>
+              <tr><td><code>--staged</code></td><td>Staged files. Their current contents on disk are read.</td></tr>
+              <tr><td><code>-n</code>, <code>--lines</code></td><td>Adds line numbers.</td></tr>
+              <tr><td><code>--txt</code></td><td>Uses <code>&lt;file path="..."&gt;</code> tags instead of Markdown.</td></tr>
+              <tr><td><code>--no-tree</code></td><td>Leaves out the file tree.</td></tr>
+              <tr><td><code>-o [FILE]</code>, <code>--out</code></td><td>Saves to <code>CONTEXT.md</code>, <code>CONTEXT.txt</code> or your file.</td></tr>
+              <tr><td><code>--no-clip</code></td><td>Skips the clipboard.</td></tr>
+              <tr><td><code>--max-kb KB</code></td><td>Largest file to include. Default 250.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="output">
+        <h2>Output</h2>
+        <p>A bundle holds the project name, a tree of included files and each file's contents. Afterwards <code>ctx</code> reports file and line counts, size, the largest files and what it skipped.</p>
+        <p class="callout">The token figure is a rough estimate: characters divided by four.</p>
+      </section>
+
+      <section id="skipped">
+        <h2>What is skipped</h2>
+        <details open><summary>Sensitive files</summary><p><code>.env</code> files (except the example, template and sample), <code>.npmrc .pypirc id_rsa id_ed25519</code>, and names ending in <code>.pem .key .pfx .p12 .env</code></p></details>
+        <details><summary>Folders</summary><p>Dependencies, build output, caches, Git data and editor folders, such as <code>node_modules dist build .venv vendor .vscode</code></p></details>
+        <details><summary>Files</summary><p>Lockfiles, images, media, archives, binaries, databases, logs, source maps, minified JS and CSS, empty files and files over the size limit.</p></details>
+        <h3>Project rules: <code>.ctxignore</code></h3>
+        <p>One exact name per line. <code>.treeignore</code> is read too. Wildcards and paths do not match.</p>
+        <pre><code id="c-ignore"># .ctxignore
+tests
+credentials.json</code></pre>
+        <button type="button" data-copy="c-ignore">Copy</button>
+      </section>
+
+      <section id="limits">
+        <h2>Limits and troubleshooting</h2>
+        <details><summary>A file is missing</summary><p>Check the skipped counts. A name in <code>.ctxignore</code> or <code>.treeignore</code> also applies.</p></details>
+        <details><summary>Argument order</summary><p>Put paths before <code>-e</code>, <code>-x</code> or <code>-o</code>, or they are read as that option's value.</p></details>
+        <details><summary>Saved bundles get packed later</summary><p>A custom name such as <code>prompt.txt</code> is treated as source on later runs. Add it to <code>.ctxignore</code>.</p></details>
+        <details><summary>Paste is empty or old</summary><p>Clipboard copy needs <code>clip.exe</code> on Windows. Use <code>-o</code> to save instead.</p></details>
+      </section>
+    </main>
+  </div>
+  <footer><div class="wrap">MIT licensed · <a href="../index.html">Back to home</a></div></footer>
+  <p id="announce" class="sr" role="status"></p>
+</body>
+</html>
