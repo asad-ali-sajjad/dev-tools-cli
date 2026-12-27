@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -64,6 +65,8 @@ IGNORE_FILES: set[str] = {
     "composer.lock",
     DEFAULT_MD_NAME,
     DEFAULT_TXT_NAME,
+    "CONTEXT.md",
+    "CONTEXT.txt",
     "STRUCTURE.md",
     "TODOS.md",
     "grab_files.py",
@@ -208,6 +211,11 @@ def is_valid_text_file(file_path: Path, max_bytes: int) -> bool:
         }
     ):
         return False
+    lower = name.lower()
+    if file_path.is_symlink() or lower in {".npmrc", ".pypirc", "id_rsa", "id_ed25519"}:
+        return False
+    if lower.endswith((".pem", ".key", ".pfx", ".p12", ".env")):
+        return False
     ext = file_path.suffix.lower()
     if ext in IGNORE_EXTENSIONS or name.endswith(".min.js") or name.endswith(".min.css"):
         return False
@@ -230,6 +238,9 @@ def scan_project_files(root_dir: Path, subfolders: list[str], max_bytes: int) ->
     if subfolders:
         for sub in subfolders:
             candidate = (root_dir / sub).resolve()
+            if candidate != root_dir and root_dir not in candidate.parents:
+                print(ui.yellow(f"  [WARN] Outside project, skipped: {sub}"))
+                continue
             if candidate.is_file() and is_valid_text_file(candidate, max_bytes):
                 found.add(candidate)
             elif candidate.is_dir():
@@ -344,7 +355,7 @@ def render_screen(
     term_cols = shutil.get_terminal_size((96, 30)).columns
     box_w = max(68, min(term_cols - 2, 92))
     inner_w = box_w - 2
-    path_col_w = inner_w - 21
+    path_col_w = inner_w - 22
 
     total_shown = len(displayed)
     total_pages = max(1, (total_shown + page_size - 1) // page_size)
@@ -425,7 +436,7 @@ def render_screen(
     print(
         ui.dim(
             f"  Keys: [1,4,7-9] add | [-2] remove | [/text] search | "
-            f"[*] all |{nav_hint} [fmt] .md/.txt | [Enter] build"
+            f"[*] reset | [all] add shown |{nav_hint} [fmt] .md/.txt | [Enter] build"
         )
     )
     return page, total_pages
@@ -467,7 +478,10 @@ def select_files_interactive(
         )
         status_msg = None
 
-        raw = input(f"  {ui.cyan('❯')} ").strip()
+        try:
+            raw = input(f"  {ui.cyan('❯')} ").strip()
+        except (EOFError, KeyboardInterrupt):
+            return [], as_txt
 
         # Enter finishes if files are in cart, or nudges user if cart is empty
         if raw == "":
@@ -638,7 +652,9 @@ def create_bundle_content(
                 text = "\n".join(f"{i:>{pad}} | {line}" for i, line in enumerate(lines, 1))
             lang = LANG_MAP.get(f.suffix.lower(), "")
             out.append(f"### `{rel}`\n")
-            out.append(f"```{lang}\n{text}\n```\n")
+            longest = max((len(m) for m in re.findall(r"`{3,}", text)), default=2)
+            fence = "`" * (longest + 1)
+            out.append(f"{fence}{lang}\n{text}\n{fence}\n")
 
     return "\n".join(out), total_lines
 
@@ -721,6 +737,12 @@ def main() -> None:
     else:
         out_filename = DEFAULT_TXT_NAME if final_as_txt else DEFAULT_MD_NAME
 
+    out_path = (root_dir / out_filename).resolve()
+    if args.out and out_path.exists():
+        if input(f"  Overwrite {out_path.name}? [y/N]: ").strip().lower() != "y":
+            print(ui.yellow("  Cancelled. Nothing was written."))
+            return
+
     content, total_lines = create_bundle_content(
         root_dir=root_dir,
         files=chosen_files,
@@ -728,7 +750,6 @@ def main() -> None:
         with_lines=args.lines,
     )
 
-    out_path = (root_dir / out_filename).resolve()
     out_path.write_text(content, encoding="utf-8")
 
     clipped = False if args.no_clip else copy_to_clipboard(content)

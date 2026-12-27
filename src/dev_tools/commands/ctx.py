@@ -61,6 +61,8 @@ IGNORE_FILES: set[str] = {
     "composer.lock",
     "CONTEXT.md",
     "CONTEXT.txt",
+    "SHARED_CONTEXT.md",
+    "SHARED_CONTEXT.txt",
     "STRUCTURE.md",
 }
 

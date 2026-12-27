@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>grab documentation · dev-tools-cli</title>
+  <meta name="description" content="Pick files from a numbered list and bundle them for an AI model.">
+  <script>
+    document.documentElement.classList.add("js");
+    try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="stylesheet" href="../assets/styles.css">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script src="../assets/docs.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap">
+      <a class="brand" href="../index.html">&gt;_ dev-tools-cli</a>
+      <nav id="nav" aria-label="Main">
+        <a href="../index.html#commands">All commands</a>
+        <a href="../index.html#install">Install</a>
+        <a href="https://github.com/asad-ali-sajjad/dev-tools-cli">GitHub</a>
+      </nav>
+      <button id="theme" type="button" aria-label="Switch theme">◐</button>
+      <button id="menu" type="button" aria-controls="nav" aria-expanded="false">Menu</button>
+    </div>
+    <div class="progress" id="progress"></div>
+  </header>
+
+  <div class="wrap layout">
+    <nav class="toc" aria-label="On this page">
+      <a href="#start">Quick start</a>
+      <a href="#keys">Picker keys</a>
+      <a href="#builder">Command builder</a>
+      <a href="#options">Options</a>
+      <a href="#skipped">What is skipped</a>
+      <a href="#limits">Limits</a>
+    </nav>
+    <main id="main" tabindex="-1">
+      <p class="eyebrow">Utility documentation</p>
+      <h1><span>grab</span></h1>
+      <p class="lead">Choose exactly which files to share. Pick them by number, then get one bundle, saved and copied.</p>
+
+      <section id="start">
+        <h2>Quick start</h2>
+        <pre><code id="c-start">grab               # list the whole project
+grab src tests     # list these folders only
+grab -n -o bug.md  # numbered lines, custom name</code></pre>
+        <button type="button" data-copy="c-start">Copy</button>
+        <p>Type numbers to fill the cart, then press <kbd>Enter</kbd> to build.</p>
+        <p class="callout">Use <code>ctx</code> to pack a whole project, and <code>grab</code> to hand-pick a few files.</p>
+      </section>
+
+      <section id="keys">
+        <h2>Picker keys</h2>
+        <div class="table" tabindex="0" role="region" aria-label="Picker keys table">
+          <table>
+            <thead><tr><th>Type</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td><code>1,4,7-9</code></td><td>Adds those files.</td></tr>
+              <tr><td><code>-2</code> or <code>-5-6</code></td><td>Removes them.</td></tr>
+              <tr><td><code>/route</code></td><td>Searches file paths.</td></tr>
+              <tr><td><code>/api test | docs</code></td><td>Matches (api and test) or docs.</td></tr>
+              <tr><td><code>*</code></td><td>Clears the search.</td></tr>
+              <tr><td><code>all</code></td><td>Adds every file in the current results.</td></tr>
+              <tr><td><code>clear</code></td><td>Empties the cart.</td></tr>
+              <tr><td><code>n</code>, <code>p</code></td><td>Next or previous page.</td></tr>
+              <tr><td><code>fmt</code></td><td>Switches between Markdown and text.</td></tr>
+              <tr><td><kbd>Enter</kbd></td><td>Builds the bundle.</td></tr>
+              <tr><td><code>q</code></td><td>Quits without writing.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Numbers belong to the current results, so they change after a search. Files already in the cart stay there.</p>
+      </section>
+
+      <section id="builder" data-builder="grab">
+        <h2>Command builder</h2>
+        <div class="panel">
+          <fieldset>
+            <legend>Options</legend>
+            <label class="field">Folders or files <input type="text" data-path placeholder="src README.md"></label>
+            <label class="field">Output file <input type="text" data-arg="-o" placeholder="bug.md"></label>
+            <label><input type="checkbox" data-flag="--txt"> Plain text</label>
+            <label><input type="checkbox" data-flag="-n"> Line numbers</label>
+            <label><input type="checkbox" data-flag="--no-clip"> Don't copy</label>
+            <label><input type="checkbox" data-flag="--no-clear"> Don't clear screen</label>
+          </fieldset>
+          <div>
+            <pre><code id="grab-line" data-line></code></pre>
+            <button type="button" data-copy="grab-line">Copy command</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="options">
+        <h2>Options</h2>
+        <div class="table" tabindex="0" role="region" aria-label="Options table">
+          <table>
+            <thead><tr><th>Argument</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td><code>folders</code></td><td>Lists only these folders or files.</td></tr>
+              <tr><td><code>--txt</code></td><td>Starts in plain text format.</td></tr>
+              <tr><td><code>-o FILE</code>, <code>--out</code></td><td>Sets the output name. Asks before overwriting.</td></tr>
+              <tr><td><code>-n</code>, <code>--lines</code></td><td>Adds line numbers.</td></tr>
+              <tr><td><code>--no-clip</code></td><td>Saves without copying.</td></tr>
+              <tr><td><code>--no-clear</code></td><td>Keeps earlier screens visible.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>A bundle is always saved, as <code>SHARED_CONTEXT.md</code> or <code>SHARED_CONTEXT.txt</code> unless you name it.</p>
+      </section>
+
+      <section id="skipped">
+        <h2>What is skipped</h2>
+        <details open><summary>Sensitive files</summary><p><code>.env</code> files (except example, template and sample), common key and credential files such as <code>.pem</code>, <code>.key</code>, <code>id_rsa</code> and <code>.npmrc</code>.</p></details>
+        <details><summary>Everything else</summary><p>Dependency, build, cache and editor folders, lockfiles, images, binaries, minified files, shortcuts (symlinks), empty files and files over 300 KB.</p></details>
+        <p class="callout">Secrets written inside source files are not detected. Read the bundle before sharing it.</p>
+      </section>
+
+      <section id="limits">
+        <h2>Limits and troubleshooting</h2>
+        <details><summary>Ignore files</summary><p><code>grab</code> does not read <code>.ctxignore</code> or <code>.treeignore</code>.</p></details>
+        <details><summary>Searching for a number</summary><p>Start with a slash, such as <code>/2026</code>.</p></details>
+        <details><summary>The list looks broken</summary><p>Widen the terminal. At least 70 columns works best.</p></details>
+        <details><summary>Saved bundles appear in the list</summary><p>Files you named with <code>-o</code> are treated as ordinary source later.</p></details>
+      </section>
+    </main>
+  </div>
+  <footer><div class="wrap">MIT licensed · <a href="../index.html">Back to home</a></div></footer>
+  <p id="announce" class="sr" role="status"></p>
+</body>
+</html>
