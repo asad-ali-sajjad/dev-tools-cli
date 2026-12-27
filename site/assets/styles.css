@@ -530,6 +530,17 @@ summary {
   margin: 0.5rem 0 0;
 }
 
+.site-footer a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+html:not(.js) :is(#theme, #pause, [data-copy], #playground, #files, #builder) {
+  display: none;
+}
+
 /* Animations & ultra-narrow mobile polish (<= 312px friendly) */
 .reveal {
   animation: rise 0.6s ease;

@@ -13,7 +13,7 @@ const COMMANDS = {
     desc: "Creates a clean, versioned zip of your source.",
     points: ["Skips heavy build folders", "Leaves out .env files", "Warns about possible secrets"],
     flags: [["-y", "No questions"], ["--scan-only", "Secret scan only"], ["--env-only", "Update .env.example only"]],
-    out: "Scanning project...\nSnapshot created: my-app-v1-2026-12-27.zip",
+    out: "Scanning project...\nSnapshot created: my-app-v1-snapshot.zip",
   },
   "tree-md": {
     group: "Understand",
@@ -67,105 +67,170 @@ const COMMANDS = {
 };
 const names = Object.keys(COMMANDS);
 
-// Theme toggle with persistence
+// Theme toggle with persistence + cross-tab & bfcache sync
 const root = document.documentElement;
 const dark = matchMedia("(prefers-color-scheme: dark)");
-if (!root.dataset.theme) root.dataset.theme = dark.matches ? "dark" : "light";
-$("#theme").onclick = () => {
-  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-  try { localStorage.setItem("theme", root.dataset.theme); } catch {}
+const themeBtn = $("#theme");
+
+const readTheme = () => {
+  try {
+    const v = localStorage.getItem("theme");
+    return v === "dark" || v === "light" ? v : null;
+  } catch {
+    return null;
+  }
 };
+const writeTheme = (v) => {
+  try {
+    localStorage.setItem("theme", v);
+  } catch {}
+};
+const applyTheme = (mode) => {
+  const next = mode === "dark" ? "dark" : "light";
+  root.dataset.theme = next;
+  if (themeBtn) {
+    themeBtn.setAttribute("aria-pressed", String(next === "dark"));
+    themeBtn.setAttribute("aria-label", next === "dark" ? "Switch to light theme" : "Switch to dark theme");
+  }
+};
+
+applyTheme(root.dataset.theme === "dark" || root.dataset.theme === "light" ? root.dataset.theme : readTheme() || (dark.matches ? "dark" : "light"));
+
+if (themeBtn) {
+  themeBtn.addEventListener("click", () => {
+    const next = root.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(next);
+    writeTheme(next);
+  });
+}
+addEventListener("storage", (e) => {
+  if (e.key === "theme" && (e.newValue === "dark" || e.newValue === "light")) applyTheme(e.newValue);
+});
+addEventListener("pageshow", () => {
+  const saved = readTheme();
+  if (saved) applyTheme(saved);
+});
 
 // Responsive mobile navigation
 const menu = $("#menu"), nav = $("#nav");
 const setMenu = (open) => {
+  if (!menu || !nav) return;
   nav.classList.toggle("open", open);
-  menu.setAttribute("aria-expanded", open);
+  menu.setAttribute("aria-expanded", String(open));
   menu.textContent = open ? "Close" : "Menu";
 };
-menu.onclick = () => setMenu(!nav.classList.contains("open"));
-nav.addEventListener("click", (e) => e.target.closest("a") && setMenu(false));
-addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && nav.classList.contains("open")) { setMenu(false); menu.focus(); }
-});
+if (menu && nav) {
+  menu.addEventListener("click", () => setMenu(!nav.classList.contains("open")));
+  nav.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && nav.classList.contains("open")) { setMenu(false); menu.focus(); }
+  });
+}
 
 // Clipboard copy feedback
+const copyTimers = new WeakMap();
 document.addEventListener("click", async (e) => {
   const button = e.target.closest("[data-copy]");
   if (!button) return;
+  const target = document.getElementById(button.dataset.copy || "");
+  if (!target) return;
+
   const label = button.dataset.label || (button.dataset.label = button.textContent);
   let message = "Copied";
-  try { await navigator.clipboard.writeText(document.getElementById(button.dataset.copy).textContent); }
+  try { await navigator.clipboard.writeText(target.textContent || ""); }
   catch { message = "Select the text to copy"; }
-  button.textContent = $("#announce").textContent = message;
-  setTimeout(() => { button.textContent = label; $("#announce").textContent = ""; }, 1800);
+
+  const announce = $("#announce");
+  button.textContent = message;
+  if (announce) announce.textContent = message;
+
+  const prev = copyTimers.get(button);
+  if (prev) clearTimeout(prev);
+  const timer = setTimeout(() => {
+    button.textContent = label;
+    if (announce) announce.textContent = "";
+    copyTimers.delete(button);
+  }, 1800);
+  copyTimers.set(button, timer);
 });
 
 // Interactive command explorer
 let current = names[0];
 const list = $("#cmd-tabs"), panel = $("#cmd-panel");
 const updateLine = () => {
+  const line = $("#cmd-line");
+  if (!line) return;
   const chosen = $$("#cmd-flags input:checked").map((box) => box.value);
-  $("#cmd-line").textContent = [current, ...chosen].join(" ");
+  line.textContent = [current, ...chosen].join(" ");
 };
 function show(name) {
+  if (!list || !panel || !Object.hasOwn(COMMANDS, name)) return;
   current = name;
   const c = COMMANDS[name];
   [...list.children].forEach((tab) => {
     const on = tab.textContent === name;
-    tab.setAttribute("aria-selected", on);
+    tab.setAttribute("aria-selected", String(on));
     tab.tabIndex = on ? 0 : -1;
     if (on) panel.setAttribute("aria-labelledby", tab.id);
   });
-  $("#cmd-group").textContent = c.group;
-  $("#cmd-name").textContent = name;
-  $("#cmd-desc").textContent = c.desc;
-  $("#cmd-points").replaceChildren(...c.points.map((p) => make("li", p)));
-  const rows = c.flags.map(([flag, text]) => {
-    const label = make("label"), box = make("input");
-    box.type = "checkbox";
-    box.value = flag;
-    box.onchange = updateLine;
-    label.append(box, make("code", flag), text);
-    return label;
-  });
-  $("#cmd-flags").replaceChildren(make("legend", "Options"), ...rows);
-  $("#cmd-flags").hidden = !rows.length;
+  if ($("#cmd-group")) $("#cmd-group").textContent = c.group;
+  if ($("#cmd-name")) $("#cmd-name").textContent = name;
+  if ($("#cmd-desc")) $("#cmd-desc").textContent = c.desc;
+  if ($("#cmd-points")) $("#cmd-points").replaceChildren(...c.points.map((p) => make("li", p)));
+
+  const flagsBox = $("#cmd-flags");
+  if (flagsBox) {
+    const rows = c.flags.map(([flag, text]) => {
+      const label = make("label"), box = make("input");
+      box.type = "checkbox";
+      box.value = flag;
+      box.addEventListener("change", updateLine);
+      label.append(box, make("code", flag), text);
+      return label;
+    });
+    flagsBox.replaceChildren(make("legend", "Options"), ...rows);
+    flagsBox.hidden = !rows.length;
+  }
   updateLine();
 
   const docsLink = $("#cmd-docs");
-  docsLink.hidden = false;
-  docsLink.href = `docs/${name}.html`;
-  docsLink.textContent = `Read ${name} docs →`;
+  if (docsLink) {
+    docsLink.hidden = false;
+    docsLink.href = `docs/${name}.html`;
+    docsLink.textContent = `Read ${name} docs →`;
+  }
 
   panel.classList.remove("swap");
   void panel.offsetWidth;
   if (!still.matches) panel.classList.add("swap");
 }
-names.forEach((name) => {
-  const tab = make("button", name);
-  tab.type = "button";
-  tab.id = `tab-${name}`;
-  tab.setAttribute("role", "tab");
-  tab.setAttribute("aria-controls", "cmd-panel");
-  tab.onclick = () => show(name);
-  list.append(tab);
-});
-list.addEventListener("keydown", (e) => {
-  const i = names.indexOf(current);
-  const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: names.length - 1 }[e.key];
-  if (next === undefined) return;
-  e.preventDefault();
-  const name = names[(next + names.length) % names.length];
-  show(name);
-  document.getElementById(`tab-${name}`).focus();
-});
-show(current);
+if (list && panel) {
+  names.forEach((name) => {
+    const tab = make("button", name);
+    tab.type = "button";
+    tab.id = `tab-${name}`;
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", "cmd-panel");
+    tab.addEventListener("click", () => show(name));
+    list.append(tab);
+  });
+  list.addEventListener("keydown", (e) => {
+    const i = names.indexOf(current);
+    const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: names.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const name = names[(next + names.length) % names.length];
+    show(name);
+    document.getElementById(`tab-${name}`)?.focus();
+  });
+  show(current);
+}
 
 // Simulated terminal playground
-const log = $("#log"), input = $("#input"), history = [];
+const log = $("#log"), input = $("#input"), form = $("#form"), quick = $("#quick"), history = [];
 let cursor = 0;
 function print(text) {
+  if (!log) return;
   log.append(text + "\n");
   log.scrollTop = log.scrollHeight;
 }
@@ -174,35 +239,39 @@ function run(raw) {
   if (!line) return;
   history.push(line);
   cursor = history.length;
-  if (line === "clear") { log.textContent = ""; return; }
+  if (line === "clear") { if (log) log.textContent = ""; return; }
   print(`> ${line}`);
   let [name, ...args] = line.split(/\s+/);
   if (name === "dev-tools") name = args.shift();
   if (line === "help") print(`Commands: ${names.join(", ")}\nAlso: clear, or add --help to any command.`);
-  else if (!Object.hasOwn(COMMANDS, name)) print("Unknown command. Type help.");
+  else if (!name || !Object.hasOwn(COMMANDS, name)) print("Unknown command. Type help.");
   else if (args.includes("--help") || args.includes("-h")) {
     const c = COMMANDS[name];
     print(`${name}: ${c.desc}\n${c.flags.map((f) => `  ${f[0]}  ${f[1]}`).join("\n")}`);
   } else print(COMMANDS[name].out);
   print("");
 }
-$("#form").onsubmit = (e) => {
-  e.preventDefault();
-  run(input.value);
-  input.value = "";
-};
-input.addEventListener("keydown", (e) => {
-  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-  e.preventDefault();
-  cursor = Math.max(0, Math.min(history.length, cursor + (e.key === "ArrowUp" ? -1 : 1)));
-  input.value = history[cursor] || "";
-});
-["help", "tree-md -p", "ctx -g", "clean-repo -d", "todo", "grab --txt", "bundle --compact", "split --dry-run", "clear"].forEach((command) => {
-  const button = make("button", command);
-  button.type = "button";
-  button.onclick = () => run(command);
-  $("#quick").append(button);
-});
+if (form && input) {
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    run(input.value);
+    input.value = "";
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    cursor = Math.max(0, Math.min(history.length, cursor + (e.key === "ArrowUp" ? -1 : 1)));
+    input.value = history[cursor] || "";
+  });
+}
+if (quick) {
+  ["help", "tree-md -p", "ctx -g", "clean-repo -d", "todo", "grab --txt", "bundle --compact", "split --dry-run", "clear"].forEach((command) => {
+    const button = make("button", command);
+    button.type = "button";
+    button.addEventListener("click", () => run(command));
+    quick.append(button);
+  });
+}
 print("Simulated terminal. Type help.\n");
 
 // Animated hero terminal
@@ -212,7 +281,7 @@ const hero = $("#hero-term"), pause = $("#pause");
 let step = 0, chars = 0, paused = still.matches, timer;
 function tick() {
   clearTimeout(timer);
-  if (paused) return;
+  if (paused || !hero) return;
   const { command, output } = script[step];
   if (chars < command.length) {
     hero.textContent = command.slice(0, ++chars);
@@ -224,23 +293,32 @@ function tick() {
     timer = setTimeout(tick, 2600);
   }
 }
-if (paused) hero.textContent = script[0].command + script[0].output;
-pause.textContent = paused ? "Play" : "Pause";
-pause.onclick = () => {
-  paused = !paused;
-  pause.textContent = paused ? "Play" : "Pause";
+if (hero) {
+  if (paused) hero.textContent = script[0].command + script[0].output;
+  if (pause) {
+    pause.textContent = paused ? "Play" : "Pause";
+    pause.addEventListener("click", () => {
+      paused = !paused;
+      pause.textContent = paused ? "Play" : "Pause";
+      clearTimeout(timer);
+      if (!paused) tick();
+    });
+  }
   tick();
-};
-tick();
+}
 
 // Architecture flow buttons
 const steps = $$("#flow button");
+const flowInfo = $("#flow-info");
 const pick = (button) => {
-  steps.forEach((b) => b.setAttribute("aria-pressed", b === button));
-  $("#flow-info").textContent = button.dataset.info;
+  if (!button) return;
+  steps.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+  if (flowInfo) flowInfo.textContent = button.dataset.info || "";
 };
-steps.forEach((b) => { b.type = "button"; b.onclick = () => pick(b); });
-pick(steps[0]);
+if (steps.length) {
+  steps.forEach((b) => { b.type = "button"; b.addEventListener("click", () => pick(b)); });
+  pick(steps[0]);
+}
 
 // Repository explorer
 const FILES = {
@@ -254,8 +332,10 @@ const FILES = {
   "site/": { "index.html": "Home page", "assets/styles.css": "Shared design", "assets/app.js": "Home interactivity", "assets/docs.css": "Docs layout", "assets/docs.js": "Docs interactivity", "vercel.json": "Hosting settings" },
   "site/docs/": Object.fromEntries(names.map((n) => [`${n}.html`, `Guide for ${n}`])),
 };
+const searchEl = $("#search"), treeEl = $("#tree"), fileCountEl = $("#file-count");
 function drawTree() {
-  const query = $("#search").value.trim().toLowerCase();
+  if (!treeEl) return;
+  const query = (searchEl?.value || "").trim().toLowerCase();
   let total = 0;
   const groups = Object.entries(FILES).flatMap(([folder, files]) => {
     const hits = Object.entries(files).filter(([file, desc]) => `${folder} ${file} ${desc}`.toLowerCase().includes(query));
@@ -271,18 +351,22 @@ function drawTree() {
     box.append(make("summary", `${folder} (${hits.length})`), items);
     return [box];
   });
-  $("#tree").replaceChildren(...groups);
-  $("#file-count").textContent = total ? `${total} files shown` : "No files match.";
+  treeEl.replaceChildren(...groups);
+  if (fileCountEl) fileCountEl.textContent = total ? `${total} files shown` : "No files match.";
 }
-$("#search").oninput = drawTree;
+if (searchEl) searchEl.addEventListener("input", drawTree);
 drawTree();
 
 // Scroll progress, active section & reveal observer
 const links = $$('nav a[href^="#"]');
+const progress = $("#progress");
+const sections = $$("main section[id]");
 function onScroll() {
-  const max = root.scrollHeight - innerHeight;
-  $("#progress").style.transform = `scaleX(${max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0})`;
-  const active = $$("main section[id]").filter((s) => s.getBoundingClientRect().top < innerHeight * 0.4).pop();
+  if (progress) {
+    const max = root.scrollHeight - innerHeight;
+    progress.style.transform = `scaleX(${max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0})`;
+  }
+  const active = sections.filter((s) => s.getBoundingClientRect().top < innerHeight * 0.4).pop();
   links.forEach((a) => {
     if (active && a.hash === `#${active.id}`) a.setAttribute("aria-current", "location");
     else a.removeAttribute("aria-current");
@@ -290,10 +374,13 @@ function onScroll() {
 }
 addEventListener("scroll", onScroll, { passive: true });
 onScroll();
-const reveal = new IntersectionObserver((entries) => {
-  entries.filter((e) => e.isIntersecting).forEach(({ target }) => {
-    if (!still.matches) target.classList.add("reveal");
-    reveal.unobserve(target);
-  });
-}, { threshold: 0.05 });
-$$("main section[id]").forEach((s) => reveal.observe(s));
+
+if ("IntersectionObserver" in window && sections.length) {
+  const reveal = new IntersectionObserver((entries) => {
+    entries.filter((e) => e.isIntersecting).forEach(({ target }) => {
+      if (!still.matches) target.classList.add("reveal");
+      reveal.unobserve(target);
+    });
+  }, { threshold: 0.05 });
+  sections.forEach((s) => reveal.observe(s));
+}
