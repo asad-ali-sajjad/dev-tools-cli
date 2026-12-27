@@ -519,7 +519,8 @@ def run_backup() -> None:
         with zipfile.ZipFile(output_path) as check:
             bad = check.testzip()
         integrity_status = (
-            f"Corrupt entry: {bad}" if bad
+            f"Corrupt entry: {bad}"
+            if bad
             else f"Verified OK (sha256:{compute_sha256_short(output_path)})"
         )
 

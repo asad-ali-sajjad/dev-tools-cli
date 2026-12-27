@@ -64,11 +64,6 @@ IGNORE_FILES: set[str] = {
     "STRUCTURE.md",
     "CONTEXT.md",
     "CONTEXT.txt",
-    "backup_version.py",
-    "generate_tree.py",
-    "pack_context.py",
-    "clean_repo.py",
-    "scan_todos.py",
 }
 
 IGNORE_EXTENSIONS: set[str] = {
@@ -113,7 +108,7 @@ IGNORE_EXTENSIONS: set[str] = {
 # Matches comment markers followed by TAG (and optional author/scope like TODO(dev):)
 TAG_PATTERN = re.compile(
     r"(?:^|\s)(?://+|#+|/\*+|\*+|<!--|--)\s*"
-    r"(?P<tag>TODO|FIXME|HACK|BUG|OPTIMIZE|NOTE)"
+    r"(?P<tag>TODO|FIXME|HACK|BUG|OPTIMIZE|NOTE)\b"
     r"(?:\((?P<author>[^)]+)\))?"
     r"\s*:?\s*(?P<msg>.*?)(?:\s*\*/|\s*-->)?\s*$",
     re.IGNORECASE,
@@ -189,28 +184,20 @@ def is_binary_file(file_path: Path, max_bytes: int) -> bool:
 
 
 def get_git_files(root_dir: Path) -> list[Path] | None:
+    commands = (
+        ["diff", "--name-only", "--relative", "-z"],
+        ["diff", "--name-only", "--relative", "--cached", "-z"],
+        ["ls-files", "--others", "--exclude-standard", "-z"],
+    )
+    names: set[str] = set()
     try:
-        res = subprocess.run(
-            ["git", "status", "--porcelain"],
-            cwd=root_dir,
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        paths: list[Path] = []
-        for line in res.stdout.splitlines():
-            if not line.strip():
-                continue
-            rel = line[3:].strip()
-            if " -> " in rel:
-                rel = rel.split(" -> ")[-1].strip()
-            rel = rel.strip('"')
-            candidate = (root_dir / rel).resolve()
-            if candidate.is_file() and root_dir in candidate.parents:
-                paths.append(candidate)
-        return sorted(set(paths), key=lambda p: p.relative_to(root_dir).as_posix().lower())
-    except (subprocess.SubprocessError, FileNotFoundError):
+        for args in commands:
+            res = subprocess.run(["git", *args], cwd=root_dir, capture_output=True, check=True)
+            names.update(n for n in res.stdout.decode("utf-8", "replace").split("\0") if n)
+    except (subprocess.SubprocessError, OSError):
         return None
+    files = (root_dir / n for n in names if (root_dir / n).is_file())
+    return sorted(files, key=lambda p: p.as_posix().lower())
 
 
 def collect_files(root_dir: Path, targets: list[str], max_bytes: int) -> list[Path]:
@@ -306,6 +293,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "-t",
         "--tag",
         nargs="+",
+        type=str.lower,
+        choices=[t.lower() for t in TAGS],
         metavar="TAG",
         help="Filter by tag(s): todo, fixme, hack, bug, optimize, note",
     )
@@ -338,6 +327,13 @@ def run_todo_scanner(argv: Sequence[str] | None = None) -> int:
         return 0
 
     allowed_tags = {t.upper() for t in args.tag} if args.tag else set(TAGS)
+
+    if args.git and args.paths:
+        print(ui.red("Use paths or -g, not both."))
+        return 2
+    if any(not (root_dir / p).exists() for p in args.paths):
+        print(ui.red("A path you gave does not exist."))
+        return 2
 
     if args.git:
         git_candidates = get_git_files(root_dir)
@@ -372,6 +368,8 @@ def run_todo_scanner(argv: Sequence[str] | None = None) -> int:
         print(f"  Scanned {len(files)} source files in {elapsed_ms:.0f} ms — completely clean!")
         print(ui.green(border))
         print()
+        if args.out:
+            export_markdown(root_dir, [], Counter(), root_dir / args.out)
         return 0
 
     tag_counts: Counter[str] = Counter(it.tag for it in all_items)

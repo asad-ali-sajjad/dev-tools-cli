@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>clean-repo documentation · dev-tools-cli</title>
+  <meta name="description" content="Preview and remove dependencies, build output and caches to free disk space.">
+  <script>
+    document.documentElement.classList.add("js");
+    try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="stylesheet" href="../assets/styles.css">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script src="../assets/docs.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap">
+      <a class="brand" href="../index.html">&gt;_ dev-tools-cli</a>
+      <nav id="nav" aria-label="Main">
+        <a href="../index.html#commands">All commands</a>
+        <a href="../index.html#install">Install</a>
+        <a href="https://github.com/asad-ali-sajjad/dev-tools-cli">GitHub</a>
+      </nav>
+      <button id="theme" type="button" aria-label="Switch theme">◐</button>
+      <button id="menu" type="button" aria-controls="nav" aria-expanded="false">Menu</button>
+    </div>
+    <div class="progress" id="progress"></div>
+  </header>
+
+  <div class="wrap layout">
+    <nav class="toc" aria-label="On this page">
+      <a href="#start">Quick start</a>
+      <a href="#builder">Command builder</a>
+      <a href="#options">Options</a>
+      <a href="#targets">What is removed</a>
+      <a href="#safety">Safety</a>
+      <a href="#limits">Limits</a>
+    </nav>
+    <main id="main" tabindex="-1">
+      <p class="eyebrow">Utility documentation</p>
+      <h1><span>clean-repo</span></h1>
+      <p class="lead">Frees disk space by removing dependencies, build output and caches, after showing you the sizes.</p>
+
+      <section id="start">
+        <h2>Quick start</h2>
+        <pre><code id="c-start">clean-repo -d    # preview only
+clean-repo       # asks before deleting</code></pre>
+        <button type="button" data-copy="c-start">Copy</button>
+        <p class="callout">Deletion is permanent. Nothing goes to the Recycle Bin.</p>
+      </section>
+
+      <section id="builder" data-builder="clean-repo">
+        <h2>Command builder</h2>
+        <div class="panel">
+          <fieldset>
+            <legend>Options</legend>
+            <label><input type="checkbox" data-flag="-d" checked> Preview only</label>
+            <label><input type="checkbox" data-flag="-r"> All folder depths</label>
+            <label><input type="checkbox" data-flag="--keep-venv"> Keep virtual environments</label>
+            <label><input type="checkbox" data-flag="--cache-only"> Keep dependencies</label>
+            <label><input type="checkbox" data-flag="-y"> Don't ask (no effect with preview)</label>
+            <label class="field">Extra names <input type="text" data-arg="-x" placeholder="tmp logs"></label>
+          </fieldset>
+          <div>
+            <pre><code id="clean-line" data-line></code></pre>
+            <button type="button" data-copy="clean-line">Copy command</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="options">
+        <h2>Options</h2>
+        <div class="table" tabindex="0" role="region" aria-label="Options table">
+          <table>
+            <thead><tr><th>Option</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td><code>-d</code>, <code>--dry-run</code></td><td>Reports sizes and deletes nothing.</td></tr>
+              <tr><td><code>-y</code>, <code>--yes</code></td><td>Deletes without asking.</td></tr>
+              <tr><td><code>-r</code>, <code>--recursive</code></td><td>Searches every depth. Without it, only the current folder and its direct subfolders are searched.</td></tr>
+              <tr><td><code>--keep-venv</code></td><td>Keeps <code>.venv</code>, <code>venv</code> and <code>env</code>.</td></tr>
+              <tr><td><code>--cache-only</code></td><td>Keeps all dependency folders. Build output, caches and junk files still go.</td></tr>
+              <tr><td><code>-x</code>, <code>--extra</code></td><td>Also removes files or folders with these exact names.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="targets">
+        <h2>What is removed</h2>
+        <details open><summary>Dependencies</summary><p><code>node_modules .venv venv env vendor .pnpm-store</code> (<code>env</code> only if it is a virtual environment)</p></details>
+        <details><summary>Build output</summary><p><code>.next .nuxt .svelte-kit dist build out .turbo .parcel-cache .vercel .netlify</code></p></details>
+        <details><summary>Caches and coverage</summary><p><code>__pycache__ .pytest_cache .mypy_cache .ruff_cache .cache coverage .nyc_output .eslintcache .stylelintcache</code></p></details>
+        <details><summary>Junk files</summary><p><code>Thumbs.db .DS_Store npm-debug.log yarn-debug.log yarn-error.log</code>, plus <code>.tsbuildinfo .pyc .pyo</code> files.</p></details>
+      </section>
+
+      <section id="safety">
+        <h2>Safety</h2>
+        <ul class="cards">
+          <li><h3>Guarded folders</h3><p>Home, Desktop and drive roots are refused.</p></li>
+          <li><h3>Git-tracked content</h3><p>A target containing tracked files is skipped.</p></li>
+          <li><h3>Confirmation</h3><p>Only <code>y</code> or <code>yes</code> deletes.</p></li>
+        </ul>
+        <p class="callout">Untracked and ignored files inside a target are deleted. Outside Git, the tracked-file check cannot help. <code>.vercel</code> holds your local project link, so you may need to link again.</p>
+      </section>
+
+      <section id="limits">
+        <h2>Limits and troubleshooting</h2>
+        <details><summary>A deeper cache was missed</summary><p>For example <code>src/package/__pycache__</code>. Use <code>-r</code> and preview first.</p></details>
+        <details><summary>Locked or skipped items</summary><p>Close editors and development servers, then run again.</p></details>
+        <details><summary>Using -x</summary><p>A name such as <code>src</code> would delete real code. Always preview.</p></details>
+      </section>
+    </main>
+  </div>
+  <footer><div class="wrap">MIT licensed · <a href="../index.html">Back to home</a></div></footer>
+  <p id="announce" class="sr" role="status"></p>
+</body>
+</html>

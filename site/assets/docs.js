@@ -108,3 +108,19 @@ if ($("#snap-line")) {
   $("#builder").addEventListener("change", updateSnap);
   updateSnap();
 }
+
+
+// Simple command builders
+$$("[data-builder]").forEach((box) => {
+  const update = () => {
+    const parts = [box.dataset.builder, box.querySelector("[data-path]")?.value.trim()];
+    box.querySelectorAll("[data-flag]:checked").forEach((el) => parts.push(el.dataset.flag));
+    box.querySelectorAll("[data-arg]").forEach((el) => {
+      if (el.value.trim()) parts.push(el.dataset.arg, el.value.trim());
+    });
+    box.querySelector("[data-line]").textContent = parts.filter(Boolean).join(" ");
+  };
+  box.addEventListener("input", update);
+  box.addEventListener("change", update);
+  update();
+});

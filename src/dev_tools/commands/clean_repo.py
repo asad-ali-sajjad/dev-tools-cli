@@ -4,6 +4,7 @@ import argparse
 import os
 import shutil
 import stat
+import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -127,6 +128,16 @@ def format_bytes(num_bytes: int) -> str:
     return f"{num_bytes / (1024 * 1024 * 1024):.2f} GB"
 
 
+def has_tracked_files(path: Path) -> bool:
+    try:
+        res = subprocess.run(
+            ["git", "ls-files", "--", path.name], cwd=path.parent, capture_output=True
+        )
+    except OSError:
+        return False
+    return res.returncode == 0 and bool(res.stdout.strip())
+
+
 def measure_dir(dir_path: Path) -> tuple[int, int]:
     total_size = 0
     total_files = 0
@@ -166,7 +177,7 @@ def delete_target(target: CleanTarget) -> bool:
         else:
             os.chmod(target.path, stat.S_IWRITE)
             target.path.unlink()
-        return True
+        return not os.path.lexists(target.path)
     except OSError:
         return False
 
@@ -200,7 +211,7 @@ def scan_targets(
         for d in sorted(dirs):
             if d in SKIP_SCAN_DIRS:
                 continue
-            if d in lookup:
+            if d in lookup and (d != "env" or (current / d / "pyvenv.cfg").is_file()):
                 full_dir = current / d
                 size_bytes, file_count = measure_dir(full_dir)
                 targets.append(
@@ -309,6 +320,7 @@ def run_cleaner() -> None:
         cache_only=args.cache_only,
         extra_names=extra_names,
     )
+    targets = [t for t in targets if not has_tracked_files(t.path)]
 
     scan_ms = (time.perf_counter() - start) * 1000
     width = 70

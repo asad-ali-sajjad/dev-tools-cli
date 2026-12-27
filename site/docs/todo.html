@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>todo documentation · dev-tools-cli</title>
+  <meta name="description" content="Find TODO, FIXME, BUG and other comments, and export them as a checklist.">
+  <script>
+    document.documentElement.classList.add("js");
+    try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="stylesheet" href="../assets/styles.css">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script src="../assets/docs.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap">
+      <a class="brand" href="../index.html">&gt;_ dev-tools-cli</a>
+      <nav id="nav" aria-label="Main">
+        <a href="../index.html#commands">All commands</a>
+        <a href="../index.html#install">Install</a>
+        <a href="https://github.com/asad-ali-sajjad/dev-tools-cli">GitHub</a>
+      </nav>
+      <button id="theme" type="button" aria-label="Switch theme">◐</button>
+      <button id="menu" type="button" aria-controls="nav" aria-expanded="false">Menu</button>
+    </div>
+    <div class="progress" id="progress"></div>
+  </header>
+
+  <div class="wrap layout">
+    <nav class="toc" aria-label="On this page">
+      <a href="#start">Quick start</a>
+      <a href="#builder">Command builder</a>
+      <a href="#options">Options</a>
+      <a href="#format">Comment format</a>
+      <a href="#export">Export</a>
+      <a href="#limits">Limits</a>
+    </nav>
+    <main id="main" tabindex="-1">
+      <p class="eyebrow">Utility documentation</p>
+      <h1><span>todo</span></h1>
+      <p class="lead">Lists the action comments in your code by file and line number.</p>
+
+      <section id="start">
+        <h2>Quick start</h2>
+        <pre><code id="c-start">todo                 # whole project
+todo -g              # changed and new files
+todo -t fixme bug    # urgent only
+todo -o              # save TODOS.md</code></pre>
+        <button type="button" data-copy="c-start">Copy</button>
+      </section>
+
+      <section id="builder" data-builder="todo">
+        <h2>Command builder</h2>
+        <div class="panel">
+          <fieldset>
+            <legend>Options</legend>
+            <label class="field">Paths (not with Git changes) <input type="text" data-path placeholder="src tests"></label>
+            <label class="field">Tags <input type="text" data-arg="-t" placeholder="fixme bug"></label>
+            <label><input type="checkbox" data-flag="-g"> Git changes only</label>
+            <label><input type="checkbox" data-flag="-o"> Export TODOS.md</label>
+            <label><input type="checkbox" data-flag="--strict"> Strict</label>
+          </fieldset>
+          <div>
+            <pre><code id="todo-line" data-line></code></pre>
+            <button type="button" data-copy="todo-line">Copy command</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="options">
+        <h2>Options</h2>
+        <div class="table" tabindex="0" role="region" aria-label="Options table">
+          <table>
+            <thead><tr><th>Argument</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td><code>paths</code></td><td>Scans only these files or folders.</td></tr>
+              <tr><td><code>-t</code>, <code>--tag</code></td><td>Shows chosen tags: todo, fixme, hack, bug, optimize, note.</td></tr>
+              <tr><td><code>-g</code>, <code>--git</code></td><td>Scans uncommitted and new files.</td></tr>
+              <tr><td><code>-o [FILE]</code>, <code>--out</code></td><td>Saves a checklist, <code>TODOS.md</code> by default.</td></tr>
+              <tr><td><code>--strict</code></td><td>Exits with 1 if FIXME or BUG is found among the selected tags.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="format">
+        <h2>Comment format</h2>
+        <p>Tags follow a comment marker: <code>#</code>, <code>//</code>, <code>/*</code>, <code>*</code>, <code>&lt;!--</code> or <code>--</code>. Case does not matter.</p>
+        <pre><code># TODO: add retry
+// FIXME(asad): handle empty input
+&lt;!-- NOTE: update this copy --&gt;</code></pre>
+      </section>
+
+      <section id="export">
+        <h2>Export and automation</h2>
+        <p>The checklist is grouped by file and overwritten on each export. Ticks you add are lost.</p>
+        <p>To block a script on urgent items, check the exit code:</p>
+        <pre><code id="c-ci">todo --strict
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }</code></pre>
+        <button type="button" data-copy="c-ci">Copy</button>
+      </section>
+
+      <section id="limits">
+        <h2>Limits and troubleshooting</h2>
+        <details><summary>A comment was missed</summary><p>Files over 512 KB, binary and UTF-16 files, and ignored folders such as <code>build</code>, <code>vendor</code> and <code>.vscode</code> are skipped.</p></details>
+        <details><summary>A false match appeared</summary><p>Matching is text-based, so a marker and tag inside a string or a Markdown heading also counts.</p></details>
+        <details><summary>Argument order</summary><p>Put paths before <code>-t</code> or <code>-o</code>. Otherwise they are read as that option's value.</p></details>
+      </section>
+    </main>
+  </div>
+  <footer><div class="wrap">MIT licensed · <a href="../index.html">Back to home</a></div></footer>
+  <p id="announce" class="sr" role="status"></p>
+</body>
+</html>
