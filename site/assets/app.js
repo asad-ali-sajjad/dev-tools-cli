@@ -105,7 +105,7 @@ function show(name) {
   $("#cmd-flags").hidden = !rows.length;
   updateLine();
   const docsLink = $("#cmd-docs");
-  docsLink.hidden = !["snap", "tree-md", "clean-repo", "todo", "ctx", "grab","bundle"].includes(name);
+  docsLink.hidden = !["snap", "tree-md", "clean-repo", "todo", "ctx", "grab","bundle","split"].includes(name);
   docsLink.href = `docs/${name}.html`;
   docsLink.textContent = `Read ${name} docs →`;
   panel.classList.remove("swap");
@@ -176,7 +176,7 @@ input.addEventListener("keydown", (e) => {
 print("Simulated terminal. Type help.\n");
 
 // Animated hero terminal
-const script = ["tree-md -p", "ctx -g", "clean-repo -d", "todo", "grab-files", "bundle-html"]
+const script = ["tree-md -p", "ctx -g", "clean-repo -d", "todo", "grab-files", "bundle-html", "split-html"]
   .map((c) => ({ command: `> ${c}\n`, output: COMMANDS[c.split(" ")[0]].out }));
 const hero = $("#hero-term"), pause = $("#pause");
 let step = 0, chars = 0, paused = still.matches, timer;

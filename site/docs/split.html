@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>split documentation · dev-tools-cli</title>
+  <meta name="description" content="Break one large HTML file into CSS, JavaScript, data and partial files.">
+  <script>
+    document.documentElement.classList.add("js");
+    try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="stylesheet" href="../assets/styles.css">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script src="../assets/docs.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap">
+      <a class="brand" href="../index.html">&gt;_ dev-tools-cli</a>
+      <nav id="nav" aria-label="Main">
+        <a href="../index.html#commands">All commands</a>
+        <a href="../index.html#install">Install</a>
+        <a href="https://github.com/asad-ali-sajjad/dev-tools-cli">GitHub</a>
+      </nav>
+      <button id="theme" type="button" aria-label="Switch theme">◐</button>
+      <button id="menu" type="button" aria-controls="nav" aria-expanded="false">Menu</button>
+    </div>
+    <div class="progress" id="progress"></div>
+  </header>
+
+  <div class="wrap layout">
+    <nav class="toc" aria-label="On this page">
+      <a href="#start">Quick start</a>
+      <a href="#builder">Command builder</a>
+      <a href="#options">Options</a>
+      <a href="#output">Output</a>
+      <a href="#rules">What moves</a>
+      <a href="#deep">Deep mode</a>
+      <a href="#limits">Limits</a>
+    </nav>
+    <main id="main" tabindex="-1">
+      <p class="eyebrow">Utility documentation</p>
+      <h1><span>split</span></h1>
+      <p class="lead">Breaks one large HTML file into separate style, script and data files that are easier to edit.</p>
+
+      <section id="start">
+        <h2>Quick start</h2>
+        <pre><code id="c-start">split page.html --dry-run -y    # preview
+split page.html                 # asks for mode and folder
+python -m http.server 8080 -d page-modular</code></pre>
+        <button type="button" data-copy="c-start">Copy</button>
+        <p>Your original file is not changed. A <code>.bak</code> copy is made once, and results go to <code>page-modular/</code>.</p>
+      </section>
+
+      <section id="builder" data-builder="split">
+        <h2>Command builder</h2>
+        <div class="panel">
+          <fieldset>
+            <legend>Options</legend>
+            <label class="field">HTML file <input type="text" data-path placeholder="page.html"></label>
+            <label><input type="radio" name="mode" data-flag="" checked> Standard</label>
+            <label><input type="radio" name="mode" data-flag="--deep"> Deep</label>
+            <label><input type="radio" name="mode" data-flag="--assets-only"> Assets only</label>
+            <label class="field">Output folder <input type="text" data-arg="-o" placeholder="editable"></label>
+            <label><input type="checkbox" data-flag="--dry-run"> Preview only</label>
+            <label><input type="checkbox" data-flag="-y"> No questions</label>
+          </fieldset>
+          <div>
+            <pre><code id="split-line" data-line></code></pre>
+            <button type="button" data-copy="split-line">Copy command</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="options">
+        <h2>Options</h2>
+        <div class="table" tabindex="0" role="region" aria-label="Options table">
+          <table>
+            <thead><tr><th>Argument</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td><code>FILE</code></td><td>The HTML file to split.</td></tr>
+              <tr><td><code>--standard</code></td><td>Extracts styles, scripts, and copies of data and templates.</td></tr>
+              <tr><td><code>--deep</code></td><td>Also moves large page sections into partial files.</td></tr>
+              <tr><td><code>--assets-only</code></td><td>Never splits by comment banners. Same as standard with default settings.</td></tr>
+              <tr><td><code>-o DIR</code>, <code>--out</code></td><td>Output folder.</td></tr>
+              <tr><td><code>-y</code>, <code>--yes</code></td><td>Uses defaults and overwrites without asking.</td></tr>
+              <tr><td><code>--dry-run</code></td><td>Shows the plan and writes nothing.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="output">
+        <h2>Output</h2>
+        <pre><code>page-modular/
+├── css/
+├── js/
+│   └── modules/
+├── data/
+├── templates/
+├── partials/      (deep mode)
+├── index.html
+└── MODULES.md</code></pre>
+        <p>Folders appear only when needed. <code>MODULES.md</code> lists each file and where it came from.</p>
+      </section>
+
+      <section id="rules">
+        <h2>What moves</h2>
+        <div class="table" tabindex="0" role="region" aria-label="Extraction rules table">
+          <table>
+            <thead><tr><th>In your page</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td><code>&lt;style&gt;</code></td><td>Moved to <code>css/</code>.</td></tr>
+              <tr><td>Inline JavaScript, Babel, TypeScript</td><td>Moved to <code>js/</code> in the same order.</td></tr>
+              <tr><td>Module scripts</td><td>Moved to <code>js/modules/</code>.</td></tr>
+              <tr><td>JSON data</td><td>Copied to <code>data/</code>, and kept inline.</td></tr>
+              <tr><td>Templates</td><td>Copied to <code>templates/</code>. Deep mode moves <code>&lt;template&gt;</code> content.</td></tr>
+              <tr><td>Import maps, shaders, other types</td><td>Kept inline.</td></tr>
+              <tr><td>Linked files and <code>on*</code> / <code>style</code> attributes</td><td>Left as they are.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="deep">
+        <h2>Deep mode</h2>
+        <p>Top-level <code>header</code>, <code>nav</code>, <code>main</code>, <code>section</code>, <code>aside</code> and <code>footer</code> elements of 30 lines or more move to <code>partials/</code>.</p>
+        <p class="callout">Partials load after your scripts have started, so scripts that look for those elements can fail. Use deep mode for editing, then rebuild one file with <code>bundle</code>:</p>
+        <pre><code id="c-round">cd page-modular
+bundle index.html -y</code></pre>
+        <button type="button" data-copy="c-round">Copy</button>
+      </section>
+
+      <section id="limits">
+        <h2>Limits and troubleshooting</h2>
+        <details><summary>Images or other files are missing</summary><p>Assets are not copied. Copy your image, font, CSS and script folders into the output folder.</p></details>
+        <details><summary>Page is blank or partly empty</summary><p>Open it through a local server, not by double-clicking.</p></details>
+        <details><summary>A module import fails</summary><p>Relative <code>import</code> paths need updating after the move to <code>js/modules/</code>.</p></details>
+        <details><summary>Old files remain</summary><p>Running again doesn't delete earlier output. Use a new or empty folder.</p></details>
+        <details><summary>Encoding errors and exit codes</summary><p>Save the source as UTF-8. A missing file still returns exit code 0.</p></details>
+      </section>
+    </main>
+  </div>
+  <footer><div class="wrap">MIT licensed · <a href="../index.html">Back to home</a></div></footer>
+  <p id="announce" class="sr" role="status"></p>
+</body>
+</html>

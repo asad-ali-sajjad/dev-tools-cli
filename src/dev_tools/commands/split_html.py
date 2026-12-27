@@ -29,7 +29,7 @@ from pathlib import Path
 # ==============================================================================
 DEFAULT_MODE: str = "standard"  # "standard", "deep", or "assets"
 BACKUP_ORIGINAL_HTML: bool = True  # Saves <file>.html.bak before writing
-SPLIT_LARGE_BLOCKS_BY_BANNERS: bool = True  # Splits big JS/CSS via comment headers
+SPLIT_LARGE_BLOCKS_BY_BANNERS: bool = False  # Splits big JS/CSS via comment headers
 MIN_SUBMODULE_LINES: int = 25  # Min lines for comment-banner sub-splitting
 MIN_HTML_PARTIAL_LINES: int = 30  # Min lines for Deep Mode HTML section split
 PRETTY_FORMAT_JSON: bool = True  # Formats extracted .json data files cleanly
@@ -247,7 +247,7 @@ class AssetBlockParser(HTMLParser):
         if t == "template":
             if self._template_depth == 0:
                 start_idx = self._char_index()
-                inner_start = self.source.find(">", start_idx) + 1
+                inner_start = start_idx + len(self.get_starttag_text())
                 line, _ = self.getpos()
                 self._stack.append(
                     (t, attr_dict, attrs, start_idx, inner_start, line, self.in_head)
@@ -261,7 +261,7 @@ class AssetBlockParser(HTMLParser):
 
         if t in {"style", "script"}:
             start_idx = self._char_index()
-            inner_start = self.source.find(">", start_idx) + 1
+            inner_start = start_idx + len(self.get_starttag_text())
             line, _ = self.getpos()
             self._stack.append((t, attr_dict, attrs, start_idx, inner_start, line, self.in_head))
 
@@ -442,6 +442,9 @@ def split_by_comment_banners(code: str, min_lines: int) -> list[SectionChunk]:
     if len(markers) < 2:
         return []
 
+    if markers[0][0] < min_lines:
+        markers[0] = (0, markers[0][1])
+
     chunks: list[SectionChunk] = []
     if markers[0][0] >= min_lines:
         pre_text = "\n".join(lines[: markers[0][0]]).strip() + "\n"
@@ -505,6 +508,9 @@ def classify_script_block(block: ParsedBlock) -> tuple[str, str, str]:
 
     if mime in {"text/typescript", "text/tsx"}:
         return ("js", "typescript", ".tsx")
+
+    if mime not in {"", "text/javascript", "application/javascript"}:
+        return ("inline-kept", mime, ".txt")
 
     # Standard classic JS: empty type, text/javascript, application/javascript, etc.
     return ("js", "classic", ".js")
@@ -694,22 +700,7 @@ def modularize_html_file(
                 files_to_write[rel_path] = formatted_json
                 c_lines = len(formatted_json.splitlines())
 
-                has_dom_id = bool(block.attrs.get("id"))
-                is_ld = style_label == "json-ld"
-                note = (
-                    "Exported JSON (kept inline for sync DOM/SEO)"
-                    if (has_dom_id or is_ld)
-                    else "Extracted to data/"
-                )
-                if not (has_dom_id or is_ld):
-                    extra_attrs = format_attrs(block.attr_list, skip={"src"})
-                    replacements.append(
-                        (
-                            block.start_idx,
-                            block.end_idx,
-                            f'{indent}<script src="{rel_path}"{extra_attrs}></script>',
-                        )
-                    )
+                note = "Copy exported (original stays inline)"
 
                 artifacts.append(
                     ExtractedArtifact(
@@ -788,7 +779,7 @@ def modularize_html_file(
             script_name = script_id or infer_code_name(
                 cleaned_inner, fallback=f"{prefix}-{js_counter:02d}"
             )
-            extra_attrs = format_attrs(block.attr_list, skip={"src"})
+            extra_attrs = format_attrs(block.attr_list, skip={"src", "defer", "async"})
 
             chunks = (
                 split_by_comment_banners(cleaned_inner, MIN_SUBMODULE_LINES)
@@ -932,6 +923,15 @@ def modularize_html_file(
                 updated_html = updated_html[:body_close] + loader_tag + updated_html[body_close:]
             else:
                 updated_html += "\n" + loader_tag
+
+    for rel, css in files_to_write.items():
+        if rel.startswith(f"{DIR_CSS}/"):
+            files_to_write[rel] = re.sub(
+                r"""url\(\s*(['"]?)(?![\s'"]|[a-z][a-z0-9+.-]*:|/|#)""",
+                r"url(\1../",
+                css,
+                flags=re.IGNORECASE,
+            )
 
     files_to_write["index.html"] = updated_html
 
@@ -1101,6 +1101,11 @@ def parse_cli_args(args: list[str]) -> tuple[str | None, str | None, str, bool, 
 
 
 def run_cli() -> None:
+    known = {"-y", "--yes", "--dry-run", "--deep", "--assets-only", "--standard", "-o", "--out"}
+    if any(a.startswith("-") and a not in known for a in sys.argv[1:]):
+        print("Usage: split [FILE] [--deep|--assets-only] [-o DIR] [-y] [--dry-run]")
+        return
+
     cwd = Path.cwd().resolve()
     target_arg, out_arg, cli_mode, auto_yes, dry_run = parse_cli_args(sys.argv[1:])
 
@@ -1171,7 +1176,7 @@ def run_cli() -> None:
             mode = "deep"
         elif raw_mode == "3":
             mode = "assets"
-        elif raw_mode == "1" or not raw_mode:
+        elif raw_mode == "1":
             mode = "standard"
 
         default_out_hint = f"[Enter = {default_out.name}/]"
@@ -1201,6 +1206,11 @@ def run_cli() -> None:
     # Safety check: prevent writing directly over the source folder if destructive
     if output_dir == source_path.parent and not dry_run:
         output_dir = default_out
+
+    if not dry_run and not auto_yes and (output_dir / "index.html").exists():
+        if input(f"  Overwrite files in {output_dir.name}/? [y/N]: ").strip().lower() != "y":
+            print(ui.yellow("  Cancelled. Nothing was written."))
+            return
 
     print(ui.dim(f"\n  Analyzing DOM, script styles, and stylesheets in {source_path.name}..."))
     result = modularize_html_file(source_path, output_dir, mode=mode, dry_run=dry_run)

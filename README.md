@@ -12,6 +12,10 @@ Zero runtime dependencies. Built for Windows. Runs in whatever folder you're in.
 
 </div>
 
+## Documentation
+
+Guides for every command: https://dev-tools-cli.vercel.app/
+
 ## Commands
 
 | Command | What it does | Try |
