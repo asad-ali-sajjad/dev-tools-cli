@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>bundle documentation · dev-tools-cli</title>
+  <meta name="description" content="Combine HTML, CSS, JavaScript and partials into one HTML file.">
+  <script>
+    document.documentElement.classList.add("js");
+    try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="stylesheet" href="../assets/styles.css">
+  <link rel="stylesheet" href="../assets/docs.css">
+  <script src="../assets/docs.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="wrap">
+      <a class="brand" href="../index.html">&gt;_ dev-tools-cli</a>
+      <nav id="nav" aria-label="Main">
+        <a href="../index.html#commands">All commands</a>
+        <a href="../index.html#install">Install</a>
+        <a href="https://github.com/asad-ali-sajjad/dev-tools-cli">GitHub</a>
+      </nav>
+      <button id="theme" type="button" aria-label="Switch theme">◐</button>
+      <button id="menu" type="button" aria-controls="nav" aria-expanded="false">Menu</button>
+    </div>
+    <div class="progress" id="progress"></div>
+  </header>
+
+  <div class="wrap layout">
+    <nav class="toc" aria-label="On this page">
+      <a href="#start">Quick start</a>
+      <a href="#builder">Command builder</a>
+      <a href="#options">Options</a>
+      <a href="#modes">Modes</a>
+      <a href="#inlined">What is inlined</a>
+      <a href="#partials">Partials</a>
+      <a href="#limits">Limits</a>
+    </nav>
+    <main id="main" tabindex="-1">
+      <p class="eyebrow">Utility documentation</p>
+      <h1><span>bundle</span></h1>
+      <p class="lead">Turns a page with separate CSS, JavaScript and partial files into one HTML file.</p>
+
+      <section id="start">
+        <h2>Quick start</h2>
+        <pre><code id="c-start">bundle                          # asks which file and mode
+bundle index.html --dry-run -y  # preview
+bundle index.html --portable -y # also embed images</code></pre>
+        <button type="button" data-copy="c-start">Copy</button>
+        <p>The default output is <code>index-bundled.html</code> beside the source. An earlier bundle with that name is replaced.</p>
+      </section>
+
+      <section id="builder" data-builder="bundle">
+        <h2>Command builder</h2>
+        <div class="panel">
+          <fieldset>
+            <legend>Options</legend>
+            <label class="field">HTML file <input type="text" data-path placeholder="index.html"></label>
+            <label><input type="radio" name="mode" data-flag="" checked> Standard</label>
+            <label><input type="radio" name="mode" data-flag="--compact"> Compact</label>
+            <label><input type="radio" name="mode" data-flag="--portable"> Portable</label>
+            <label class="field">Output file <input type="text" data-arg="-o" placeholder="share.html"></label>
+            <label><input type="checkbox" data-flag="--dry-run"> Preview only</label>
+            <label><input type="checkbox" data-flag="-y"> No questions</label>
+          </fieldset>
+          <div>
+            <pre><code id="bundle-line" data-line></code></pre>
+            <button type="button" data-copy="bundle-line">Copy command</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="options">
+        <h2>Options</h2>
+        <div class="table" tabindex="0" role="region" aria-label="Options table">
+          <table>
+            <thead><tr><th>Argument</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td><code>FILE</code></td><td>The HTML file to start from.</td></tr>
+              <tr><td><code>--standard</code></td><td>Inlines CSS, JavaScript and partials.</td></tr>
+              <tr><td><code>--compact</code></td><td>Standard, with extra blank lines removed.</td></tr>
+              <tr><td><code>--portable</code>, <code>--inline-assets</code></td><td>Standard, plus local images and CSS assets.</td></tr>
+              <tr><td><code>-o PATH</code>, <code>--out</code></td><td>Output file, or an existing folder.</td></tr>
+              <tr><td><code>-y</code>, <code>--yes</code></td><td>Uses defaults and overwrites without asking.</td></tr>
+              <tr><td><code>--dry-run</code></td><td>Reports the result and writes nothing.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="modes">
+        <h2>Modes</h2>
+        <ul class="cards">
+          <li><h3>Standard</h3><p>The safest choice for most pages.</p></li>
+          <li><h3>Compact</h3><p>Only trims blank lines and trailing spaces. It is not a minifier.</p></li>
+          <li><h3>Portable</h3><p>Embeds assets up to 512 KB each. Bigger ones stay as links.</p></li>
+        </ul>
+      </section>
+
+      <section id="inlined">
+        <h2>What is inlined</h2>
+        <details open><summary>Included</summary><p>Local stylesheets and their <code>@import</code> files, local scripts including JSON data, and HTML partials. In portable mode, <code>&lt;img src&gt;</code> and <code>url()</code> inside linked CSS.</p></details>
+        <details><summary>Left as links</summary><p>Web (CDN) addresses, <code>srcset</code>, video, audio, favicons and files loaded by JavaScript such as <code>fetch()</code>.</p></details>
+        <p class="callout">A bundle with web links still needs the internet. Only bundle HTML you trust, because paths such as <code>../</code> can pull in files from outside the folder.</p>
+      </section>
+
+      <section id="partials">
+        <h2>Partials</h2>
+        <pre><code>&lt;div data-include="parts/header.html"&gt;&lt;/div&gt;
+&lt;template data-template-src="parts/card.html"&gt;&lt;/template&gt;</code></pre>
+        <p><code>data-include</code> replaces the whole element with the file. A template keeps its tag and receives the contents. Paths are relative to the main HTML file, up to four levels of nesting.</p>
+      </section>
+
+      <section id="limits">
+        <h2>Limits and troubleshooting</h2>
+        <details><summary>JavaScript modules stop working</summary><p>Files brought in with <code>import</code> are not bundled. Use a build tool for module projects.</p></details>
+        <details><summary>Something looks different</summary><p>Check the warnings and test the bundle in a browser. Compact mode can change blank lines inside <code>&lt;pre&gt;</code> or multi-line strings.</p></details>
+        <details><summary>Encoding errors</summary><p>Save the main HTML file as UTF-8.</p></details>
+        <details><summary>Exit codes</summary><p>Errors and missing files still return 0.</p></details>
+      </section>
+    </main>
+  </div>
+  <footer><div class="wrap">MIT licensed · <a href="../index.html">Back to home</a></div></footer>
+  <p id="announce" class="sr" role="status"></p>
+</body>
+</html>

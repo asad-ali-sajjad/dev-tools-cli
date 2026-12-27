@@ -142,7 +142,7 @@ def resolve_local_file(base_dir: Path, ref_url: str) -> Path | None:
     if is_remote_or_special_url(ref_url):
         return None
     parsed = urlparse(ref_url.strip())
-    clean_rel = unquote(parsed.path)
+    clean_rel = unquote(parsed.path).lstrip("/")
     if not clean_rel:
         return None
     return (base_dir / clean_rel).resolve()
@@ -291,7 +291,13 @@ class BundleTagScanner(HTMLParser):
         self.line_offsets = build_line_offsets(source)
         self.spans: list[TagSpan] = []
         self._stack: list[
-            tuple[str, dict[str, str | None], list[tuple[str, str | None]], int, int]
+            tuple[
+                str,
+                dict[str, str | None] | None,
+                list[tuple[str, str | None]] | None,
+                int,
+                int,
+            ]
         ] = []
 
     def _char_index(self) -> int:
@@ -314,12 +320,12 @@ class BundleTagScanner(HTMLParser):
         if t == "link":
             rel = (attr_dict.get("rel") or "").lower()
             if "stylesheet" in rel.split() and attr_dict.get("href"):
-                end_idx = self._find_tag_end(start_idx)
+                end_idx = start_idx + len(self.get_starttag_text())
                 self.spans.append(TagSpan(t, attr_dict, attrs, start_idx, end_idx, line_no))
             return
 
         if t == "img" and attr_dict.get("src"):
-            end_idx = self._find_tag_end(start_idx)
+            end_idx = start_idx + len(self.get_starttag_text())
             self.spans.append(TagSpan(t, attr_dict, attrs, start_idx, end_idx, line_no))
             return
 
@@ -332,13 +338,19 @@ class BundleTagScanner(HTMLParser):
             self._stack.append((t, attr_dict, attrs, start_idx, line_no))
         elif attr_dict.get("data-include"):
             self._stack.append((t, attr_dict, attrs, start_idx, line_no))
+        elif any(entry[0] == t for entry in self._stack):
+            self._stack.append((t, None, None, 0, 0))
 
     def handle_endtag(self, tag: str) -> None:
         t = tag.lower()
         if self._stack and self._stack[-1][0] == t:
             tag_name, attr_dict, attr_list, start_idx, line_no = self._stack.pop()
+            if attr_dict is None:
+                return
             end_idx = self._find_tag_end(self._char_index())
-            self.spans.append(TagSpan(tag_name, attr_dict, attr_list, start_idx, end_idx, line_no))
+            self.spans.append(
+                TagSpan(tag_name, attr_dict, attr_list or [], start_idx, end_idx, line_no)
+            )
 
 
 # ==============================================================================
@@ -460,6 +472,7 @@ def bundle_html_project(
     scanner2.close()
 
     replacements2: list[tuple[int, int, str]] = []
+    deferred: list[str] = []
     total_source_bytes = orig_bytes
 
     for span in scanner2.spans:
@@ -569,7 +582,11 @@ def bundle_html_project(
             extra_attrs = format_attrs(span.attr_list, skip={"src", "defer", "async"})
             banner = "" if (is_json or not ADD_SOURCE_BANNERS) else f"// === {rel_disp} ===\n"
             script_block = f"{indent}<script{extra_attrs}>\n{banner}{js_body}\n{indent}</script>"
-            replacements2.append((span.start_idx, span.end_idx, script_block))
+            if "defer" in span.attrs and not is_module and not is_json:
+                deferred.append(script_block)
+                replacements2.append((span.start_idx, span.end_idx, ""))
+            else:
+                replacements2.append((span.start_idx, span.end_idx, script_block))
 
             cat = "es-module" if is_module else ("data" if is_json else "js")
             lbl = "es-module" if is_module else ("json-data" if is_json else "classic-js")
@@ -611,6 +628,11 @@ def bundle_html_project(
 
     for start_idx, end_idx, repl in sorted(replacements2, key=lambda r: r[0], reverse=True):
         working_html = working_html[:start_idx] + repl + working_html[end_idx:]
+
+    if deferred:
+        ends = list(re.finditer(r"</body\s*>", working_html, re.IGNORECASE))
+        pos = ends[-1].start() if ends else len(working_html)
+        working_html = working_html[:pos] + "\n".join(deferred) + "\n" + working_html[pos:]
 
     if mode == "compact":
         working_html = compact_html_output(working_html)
@@ -698,6 +720,21 @@ def parse_cli_args(args: list[str]) -> tuple[str | None, str | None, str, bool, 
 
 
 def run_cli() -> None:
+    known = {
+        "-y",
+        "--yes",
+        "--dry-run",
+        "--standard",
+        "--compact",
+        "--portable",
+        "--inline-assets",
+        "-o",
+        "--out",
+    }
+    if any(a.startswith("-") and a not in known for a in sys.argv[1:]):
+        print("Usage: bundle [FILE] [--compact|--portable] [-o OUT] [-y] [--dry-run]")
+        return
+
     cwd = Path.cwd().resolve()
     target_arg, out_arg, cli_mode, auto_yes, dry_run = parse_cli_args(sys.argv[1:])
 
@@ -770,7 +807,7 @@ def run_cli() -> None:
             mode = "compact"
         elif raw_mode == "3":
             mode = "portable"
-        elif raw_mode == "1" or not raw_mode:
+        elif raw_mode == "1":
             mode = "standard"
 
         out_hint = f"[Enter = {default_out_file.name}]"
@@ -796,6 +833,11 @@ def run_cli() -> None:
     # Prevent overwriting the entry HTML file directly unless explicitly named
     if output_file.resolve() == entry_path.resolve() and not dry_run:
         output_file = default_out_file
+
+    if not dry_run and not auto_yes and output_file != default_out_file and output_file.exists():
+        if input(f"  Overwrite {output_file.name}? [y/N]: ").strip().lower() != "y":
+            print(ui.yellow("  Cancelled. Nothing was written."))
+            return
 
     print(
         ui.dim(f"\n  Resolving linked stylesheets, scripts, and partials from {entry_path.name}...")
