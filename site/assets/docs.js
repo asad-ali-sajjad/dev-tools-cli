@@ -2,7 +2,7 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const root = document.documentElement;
 
-// Theme and menu
+// Theme and mobile menu
 if (!root.dataset.theme) root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 $("#theme").onclick = () => {
   root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
@@ -20,7 +20,7 @@ addEventListener("keydown", (e) => {
   if (e.key === "Escape" && nav.classList.contains("open")) { setMenu(false); menu.focus(); }
 });
 
-// Copy
+// Copy buttons
 document.addEventListener("click", async (e) => {
   const button = e.target.closest("[data-copy]");
   if (!button) return;
@@ -32,10 +32,10 @@ document.addEventListener("click", async (e) => {
   setTimeout(() => { button.textContent = label; $("#announce").textContent = ""; }, 1800);
 });
 
-// Progress and current section
+// Scroll progress & TOC highlight
 function onScroll() {
   const max = root.scrollHeight - innerHeight;
-  $("#progress").style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+  $("#progress").style.transform = `scaleX(${max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0})`;
   const active = $$("main section[id]").filter((s) => s.getBoundingClientRect().top < innerHeight * 0.4).pop();
   $$(".toc a").forEach((a) => {
     if (active && a.hash === `#${active.id}`) a.setAttribute("aria-current", "location");
@@ -45,7 +45,7 @@ function onScroll() {
 addEventListener("scroll", onScroll, { passive: true });
 onScroll();
 
-// tree-md command builder (runs only where it exists)
+// Builder 1: tree-md command builder
 if ($("#sample")) {
   const sample = JSON.parse($("#sample").textContent);
   const skipped = ["node_modules", ".git", "dist", "build", "__pycache__"];
@@ -82,8 +82,7 @@ if ($("#sample")) {
   update();
 }
 
-
-// snap command builder
+// Builder 2: snap command builder
 if ($("#snap-line")) {
   const clean = (text, fallback) =>
     text.trim().replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || fallback;
@@ -109,8 +108,7 @@ if ($("#snap-line")) {
   updateSnap();
 }
 
-
-// Simple command builders
+// Builder 3: simple [data-builder] command builders
 $$("[data-builder]").forEach((box) => {
   const update = () => {
     const parts = [box.dataset.builder, box.querySelector("[data-path]")?.value.trim()];
@@ -124,3 +122,16 @@ $$("[data-builder]").forEach((box) => {
   box.addEventListener("change", update);
   update();
 });
+
+// Links to all tool guides
+const more = document.createElement("div");
+more.className = "pills";
+["snap", "tree-md", "ctx", "clean-repo", "todo", "grab", "bundle", "split"].forEach((tool) => {
+  const link = document.createElement("a");
+  link.className = "btn";
+  link.href = `${tool}.html`;
+  link.textContent = tool;
+  if (location.pathname.includes(`/${tool}`)) link.setAttribute("aria-current", "page");
+  more.append(link);
+});
+$("#main")?.append(more);

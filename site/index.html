@@ -10,13 +10,18 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b5cad'/><path d='M8 9l8 7-8 7M18 23h7' stroke='white' stroke-width='3' fill='none'/></svg>">
   <script>
     document.documentElement.classList.add("js");
-    try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+    try {
+      const t = localStorage.getItem("theme");
+      if (t) document.documentElement.dataset.theme = t;
+    } catch {}
   </script>
   <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/docs.css">
   <script src="assets/app.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
+
   <header class="bar">
     <div class="wrap">
       <a class="brand" href="#main">&gt;_ dev-tools-cli</a>
@@ -35,6 +40,7 @@
   </header>
 
   <main id="main" tabindex="-1">
+    <!-- Hero -->
     <section class="wrap hero">
       <div>
         <p class="eyebrow">Python · Windows · MIT licensed</p>
@@ -51,21 +57,26 @@
         </dl>
       </div>
       <figure class="term">
-        <div class="term-bar"><span aria-hidden="true">● ● ●</span><button id="pause" type="button">Pause</button></div>
+        <div class="term-bar">
+          <span aria-hidden="true">● ● ●</span>
+          <button id="pause" type="button">Pause</button>
+        </div>
         <pre id="hero-term" aria-hidden="true"></pre>
         <figcaption>Animated illustration of typical commands, not real output.</figcaption>
       </figure>
     </section>
 
+    <!-- Origin story -->
     <section class="wrap" id="story" aria-labelledby="story-t">
       <h2 id="story-t">From loose scripts to one toolkit</h2>
       <ol class="cards">
         <li><h3>1. The need</h3><p>The same chores kept returning in every project.</p></li>
         <li><h3>2. The scripts</h3><p>Small Python files and <code>.bat</code> launchers that worked from any folder.</p></li>
-        <li><h3>3. The package</h3><p>Shared safety and UI code, tests, CI and one <code>dev-tools</code> router.</p></li>
+        <li><h3>3. The package</h3><p>A packaged CLI with tests, CI and one <code>dev-tools</code> router.</p></li>
       </ol>
     </section>
 
+    <!-- Interactive command explorer -->
     <section class="wrap" id="commands" aria-labelledby="commands-t">
       <h2 id="commands-t">Explore all eight commands</h2>
       <p>Pick a tool, then switch options on to build your command.</p>
@@ -87,6 +98,7 @@
       <noscript><p>snap, tree-md, ctx, clean-repo, todo, grab, bundle, split. Run any of them with --help.</p></noscript>
     </section>
 
+    <!-- Simulated playground -->
     <section class="wrap" id="playground" aria-labelledby="play-t">
       <h2 id="play-t">Playground</h2>
       <p>A safe simulation. Nothing runs on your computer. Type <code>help</code> to begin.</p>
@@ -101,6 +113,7 @@
       <div id="quick" class="pills"></div>
     </section>
 
+    <!-- Architecture walkthrough -->
     <section class="wrap" id="architecture" aria-labelledby="arch-t">
       <h2 id="arch-t">How it works</h2>
       <p>Select a step to follow a command from your keyboard to your project.</p>
@@ -108,12 +121,13 @@
         <li><button type="button" aria-pressed="true" data-info="You type a short command such as ctx, or dev-tools ctx, inside any project.">You type</button></li>
         <li><button type="button" aria-pressed="false" data-info="A pip entry point or a .bat shim in bin/ starts the Python package.">Launcher</button></li>
         <li><button type="button" aria-pressed="false" data-info="cli.py maps the command name to the matching module in commands/.">Router</button></li>
-        <li><button type="button" aria-pressed="false" data-info="The command reuses _core/ for safety checks, ignore rules, formatting and terminal colours.">Shared core</button></li>
+        <li><button type="button" aria-pressed="false" data-info="Before working, the command applies its own checks and rules.">Safety checks</button></li>
         <li><button type="button" aria-pressed="false" data-info="Work happens in your current folder, known in Python as Path.cwd().">Your project</button></li>
       </ol>
       <p id="flow-info" class="callout" role="status"></p>
     </section>
 
+    <!-- Repository explorer -->
     <section class="wrap" id="files" aria-labelledby="files-t">
       <h2 id="files-t">Inside the repository</h2>
       <label for="search">Search files</label>
@@ -122,16 +136,18 @@
       <div id="tree" class="tree"></div>
     </section>
 
+    <!-- Safety notes -->
     <section class="wrap" id="safety" aria-labelledby="safe-t">
       <h2 id="safe-t">Careful by default</h2>
       <ul class="cards">
-        <li><h3>Guarded folders</h3><p>Home, Desktop and drive roots are blocked.</p></li>
+        <li><h3>Guarded folders</h3><p><code>snap</code>, <code>tree-md</code>, <code>ctx</code>, <code>clean-repo</code>, <code>todo</code> and <code>grab</code> refuse Home, Desktop and drive roots.</p></li>
         <li><h3>Preview first</h3><p><code>clean-repo -d</code> shows what would be removed.</p></li>
         <li><h3>Secrets</h3><p><code>.env</code> files are left out of snapshots and context. Secrets can still sit in other files, so review before sharing.</p></li>
         <li><h3>Tested</h3><p>Pytest and Ruff checks run in GitHub Actions.</p></li>
       </ul>
     </section>
 
+    <!-- Installation -->
     <section class="wrap" id="install" aria-labelledby="install-t">
       <h2 id="install-t">Install in a minute</h2>
       <p>Requires Windows, Python 3.10+ and Git.</p>
@@ -145,6 +161,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1</code></pre>
       <button type="button" data-copy="i-pipx">Copy</button>
     </section>
 
+    <!-- FAQ -->
     <section class="wrap" id="faq" aria-labelledby="faq-t">
       <h2 id="faq-t">Questions</h2>
       <details><summary>Does it work on macOS or Linux?</summary><p>It is built and intended for Windows. Other systems are not promised.</p></details>
@@ -153,7 +170,43 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1</code></pre>
     </section>
   </main>
 
-  <footer><div class="wrap">MIT licensed · <a href="https://github.com/asad-ali-sajjad/dev-tools-cli">Source on GitHub</a> · <a href="#main">Back to top</a></div></footer>
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="#main">&gt;_ dev-tools-cli</a>
+        <p class="footer-meta">Zero-dependency Python CLI utilities for Windows project workflows.</p>
+        <p class="footer-meta">MIT licensed · Python 3.10+</p>
+      </div>
+      <div>
+        <h3>Maintain &amp; Map</h3>
+        <ul>
+          <li><a href="docs/snap.html">snap</a></li>
+          <li><a href="docs/tree-md.html">tree-md</a></li>
+          <li><a href="docs/ctx.html">ctx</a></li>
+          <li><a href="docs/clean-repo.html">clean-repo</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Audit &amp; HTML</h3>
+        <ul>
+          <li><a href="docs/todo.html">todo</a></li>
+          <li><a href="docs/grab.html">grab</a></li>
+          <li><a href="docs/bundle.html">bundle</a></li>
+          <li><a href="docs/split.html">split</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Project</h3>
+        <ul>
+          <li><a href="#install">Install</a></li>
+          <li><a href="https://dev-tools-cli.vercel.app/">Docs portal</a></li>
+          <li><a href="https://github.com/asad-ali-sajjad/dev-tools-cli">GitHub</a></li>
+          <li><a href="#main">Back to top</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
   <p id="announce" class="sr" role="status"></p>
 </body>
 </html>

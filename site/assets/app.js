@@ -8,38 +8,66 @@ const make = (tag, text) => {
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 
 const COMMANDS = {
-  snap: { group: "Maintain", desc: "Creates a clean, versioned zip of your source.",
-    points: ["Skips heavy build folders", "Leaves out secret .env files", "Useful before a risky change"],
-    flags: [["-y", "No questions"], ["--scan-only", "Secret scan only"], ["--env-only", "Update .env.example only"]], out: "Scanning project...\nSnapshot created: my-app-v1.zip" },
-  "tree-md": { group: "Understand", desc: "Maps your folders into STRUCTURE.md.",
-    points: ["Sorted, readable tree", "Keeps earlier versions", "Optional HTML viewer"],
-    flags: [["-p", "Preview only"], ["-d 2", "Two levels deep"], ["--html", "HTML viewer"], ["--no-archive", "Skip history"]],
-    out: "my-app/\n├── src/\n│   └── main.py\n└── README.md" },
-  ctx: { group: "Understand", desc: "Packs source files into one prompt-ready text for an LLM.",
-    points: ["Markdown or XML-tagged text", "Copies to the Windows clipboard", "Skips lockfiles and binaries"],
-    flags: [["-g", "Changed files only"], ["-i", "Pick files"], ["-n", "Line numbers"], ["--txt", "XML-tagged text"]],
-    out: "Packing source files...\nCopied to clipboard." },
-  "clean-repo": { group: "Maintain", desc: "Reclaims disk space from dependencies, builds and caches.",
-    points: ["Shows sizes", "Dry run available", "Asks before deleting"],
-    flags: [["-d", "Dry run"], ["-r", "Several projects"], ["--keep-venv", "Keep virtual environments"], ["--cache-only", "Only builds and caches"]],
-    out: "Found: dist/, __pycache__/\nSimulation only: nothing deleted." },
-  todo: { group: "Understand", desc: "Collects action comments from your code.",
-    points: ["TODO, FIXME, HACK, BUG, OPTIMIZE, NOTE", "Grouped by file and line", "Markdown checklist export"],
-    flags: [["-t fixme bug", "Urgent tags only"], ["-g", "Changed files only"], ["-o", "Export TODOS.md"], ["--strict", "Fail on FIXME or BUG"]],
-    out: "src/main.py\n  L12 [TODO] add retry\n  L40 [BUG]  handle empty input" },
-  grab: { group: "Files & HTML", desc: "Collects a focused set of files into a bundle.",
-    points: ["Share only what matters", "Avoids full-repo noise", "Run grab --help for options"],
-    flags: [["--help", "Show options"]], out: "Collecting selected files..." },
-  bundle: { group: "Files & HTML", desc: "Bundles HTML and its assets into one file.",
-    points: ["Single file to share", "Handy for offline pages", "Run bundle --help for options"],
-    flags: [["--help", "Show options"]], out: "Bundling HTML and assets..." },
-  split: { group: "Files & HTML", desc: "Splits a single HTML file back into its parts.",
-    points: ["Separates HTML, CSS and JS", "Easier editing", "Run split --help for options"],
-    flags: [["--help", "Show options"]], out: "Splitting HTML into parts..." },
+  snap: {
+    group: "Maintain",
+    desc: "Creates a clean, versioned zip of your source.",
+    points: ["Skips heavy build folders", "Leaves out .env files", "Warns about possible secrets"],
+    flags: [["-y", "No questions"], ["--scan-only", "Secret scan only"], ["--env-only", "Update .env.example only"]],
+    out: "Scanning project...\nSnapshot created: my-app-v1-2026-12-27.zip",
+  },
+  "tree-md": {
+    group: "Understand",
+    desc: "Maps your folders into Markdown and HTML.",
+    points: ["Sorted, readable tree", "Keeps earlier versions", "Interactive HTML viewer"],
+    flags: [["-p", "Preview only"], ["-d 2", "Two levels deep"], ["--no-html", "Markdown only"], ["--no-archive", "Skip history"]],
+    out: "my-app/\n├── src/\n│   └── main.py\n└── README.md",
+  },
+  ctx: {
+    group: "Understand",
+    desc: "Packs source files into one bundle for an AI model.",
+    points: ["Markdown or tagged text", "Copies to the clipboard", "Skips lockfiles and binaries"],
+    flags: [["-g", "Git changes"], ["--staged", "Staged only"], ["-i", "Pick files"], ["-n", "Line numbers"], ["--txt", "Tagged text"], ["-o", "Save to file"], ["--no-clip", "Don't copy"]],
+    out: "Packing source files...\nCopied to clipboard.",
+  },
+  "clean-repo": {
+    group: "Maintain",
+    desc: "Frees disk space from dependencies, builds and caches.",
+    points: ["Shows sizes first", "Skips Git-tracked content", "Asks before deleting"],
+    flags: [["-d", "Dry run"], ["-r", "All folder depths"], ["--keep-venv", "Keep virtual environments"], ["--cache-only", "Keep dependencies"]],
+    out: "Found: dist/, __pycache__/\nSimulation only: nothing deleted.",
+  },
+  todo: {
+    group: "Understand",
+    desc: "Collects action comments from your code.",
+    points: ["Six comment tags", "Grouped by file and line", "Markdown checklist export"],
+    flags: [["-t fixme bug", "Urgent tags only"], ["-g", "Git changes"], ["-o", "Export TODOS.md"], ["--strict", "Fail on FIXME or BUG"]],
+    out: "src/main.py\n  L12 [TODO] add retry\n  L40 [BUG]  handle empty input",
+  },
+  grab: {
+    group: "Files & HTML",
+    desc: "Pick files by number and bundle only those.",
+    points: ["Search and select", "Cart with size estimate", "Markdown or text output"],
+    flags: [["--txt", "Plain text"], ["-n", "Line numbers"], ["--no-clip", "Don't copy"]],
+    out: "Picker opened. Type file numbers, then press Enter.",
+  },
+  bundle: {
+    group: "Files & HTML",
+    desc: "Combines HTML, CSS and JavaScript into one file.",
+    points: ["Single file to share", "Resolves partials", "Can embed local images"],
+    flags: [["--compact", "Trim blank lines"], ["--portable", "Embed images"], ["--dry-run", "Preview only"], ["-y", "No questions"]],
+    out: "Bundling HTML and assets...",
+  },
+  split: {
+    group: "Files & HTML",
+    desc: "Breaks a large HTML file into separate files.",
+    points: ["Separate CSS and JavaScript", "Optional page partials", "Keeps your original"],
+    flags: [["--deep", "Partials too"], ["--dry-run", "Preview only"], ["-y", "No questions"]],
+    out: "Splitting HTML into files...",
+  },
 };
 const names = Object.keys(COMMANDS);
 
-// Theme
+// Theme toggle with persistence
 const root = document.documentElement;
 const dark = matchMedia("(prefers-color-scheme: dark)");
 if (!root.dataset.theme) root.dataset.theme = dark.matches ? "dark" : "light";
@@ -48,7 +76,7 @@ $("#theme").onclick = () => {
   try { localStorage.setItem("theme", root.dataset.theme); } catch {}
 };
 
-// Mobile menu
+// Responsive mobile navigation
 const menu = $("#menu"), nav = $("#nav");
 const setMenu = (open) => {
   nav.classList.toggle("open", open);
@@ -61,7 +89,7 @@ addEventListener("keydown", (e) => {
   if (e.key === "Escape" && nav.classList.contains("open")) { setMenu(false); menu.focus(); }
 });
 
-// Copy
+// Clipboard copy feedback
 document.addEventListener("click", async (e) => {
   const button = e.target.closest("[data-copy]");
   if (!button) return;
@@ -73,7 +101,7 @@ document.addEventListener("click", async (e) => {
   setTimeout(() => { button.textContent = label; $("#announce").textContent = ""; }, 1800);
 });
 
-// Command explorer
+// Interactive command explorer
 let current = names[0];
 const list = $("#cmd-tabs"), panel = $("#cmd-panel");
 const updateLine = () => {
@@ -104,13 +132,15 @@ function show(name) {
   $("#cmd-flags").replaceChildren(make("legend", "Options"), ...rows);
   $("#cmd-flags").hidden = !rows.length;
   updateLine();
+
   const docsLink = $("#cmd-docs");
-  docsLink.hidden = !["snap", "tree-md", "clean-repo", "todo", "ctx", "grab","bundle","split"].includes(name);
+  docsLink.hidden = false;
   docsLink.href = `docs/${name}.html`;
   docsLink.textContent = `Read ${name} docs →`;
+
   panel.classList.remove("swap");
   void panel.offsetWidth;
-  panel.classList.add("swap");
+  if (!still.matches) panel.classList.add("swap");
 }
 names.forEach((name) => {
   const tab = make("button", name);
@@ -132,7 +162,7 @@ list.addEventListener("keydown", (e) => {
 });
 show(current);
 
-// Playground
+// Simulated terminal playground
 const log = $("#log"), input = $("#input"), history = [];
 let cursor = 0;
 function print(text) {
@@ -167,7 +197,7 @@ input.addEventListener("keydown", (e) => {
   cursor = Math.max(0, Math.min(history.length, cursor + (e.key === "ArrowUp" ? -1 : 1)));
   input.value = history[cursor] || "";
 });
-["help", "tree-md -p", "ctx -g", "clean-repo -d", "todo", "clear"].forEach((command) => {
+["help", "tree-md -p", "ctx -g", "clean-repo -d", "todo", "grab --txt", "bundle --compact", "split --dry-run", "clear"].forEach((command) => {
   const button = make("button", command);
   button.type = "button";
   button.onclick = () => run(command);
@@ -176,7 +206,7 @@ input.addEventListener("keydown", (e) => {
 print("Simulated terminal. Type help.\n");
 
 // Animated hero terminal
-const script = ["tree-md -p", "ctx -g", "clean-repo -d", "todo", "grab-files", "bundle-html", "split-html"]
+const script = ["tree-md -p", "ctx -g", "clean-repo -d", "todo", "grab --txt", "bundle --compact", "split --dry-run"]
   .map((c) => ({ command: `> ${c}\n`, output: COMMANDS[c.split(" ")[0]].out }));
 const hero = $("#hero-term"), pause = $("#pause");
 let step = 0, chars = 0, paused = still.matches, timer;
@@ -203,7 +233,7 @@ pause.onclick = () => {
 };
 tick();
 
-// Architecture steps
+// Architecture flow buttons
 const steps = $$("#flow button");
 const pick = (button) => {
   steps.forEach((b) => b.setAttribute("aria-pressed", b === button));
@@ -219,9 +249,10 @@ const FILES = {
   "src/dev_tools/commands/": { "snap.py": "Zip snapshots", "tree_md.py": "Directory trees", "ctx.py": "LLM context packer", "clean_repo.py": "Cleanup", "todo.py": "Comment scanner", "grab_files.py": "File collector", "bundle_html.py": "HTML bundler", "split_html.py": "HTML splitter", "__init__.py": "Package marker" },
   "src/dev_tools/_core/": { "safety.py": "Blocks unsafe folders", "ignores.py": "Shared ignore rules", "formatting.py": "Size and text formatting", "ui.py": "Terminal colours", "__init__.py": "Package marker" },
   "bin/": Object.fromEntries(names.map((n) => [`${n}.bat`, `Windows launcher for ${n}`])),
-  "tests/": { "test_commands_smoke.py": "Command wiring smoke test", "test_ignores.py": "Ignore rule tests", "test_safety.py": "Safety guard tests" },
+  "tests/": { "test_commands_smoke.py": "Command wiring smoke test", "test_ignores.py": "Ignore rule tests", "test_safety.py": "Safety guard tests", "test_split_html.py": "HTML split regressions" },
   "scripts, docs, CI": { "scripts/install.ps1": "Windows installer", "docs/architecture.md": "Design notes", ".github/workflows/ci.yml": "Lint and test workflow" },
-  "site/": { "index.html": "This website", "assets/styles.css": "Design and themes", "assets/app.js": "Interactivity", "vercel.json": "Hosting settings" },
+  "site/": { "index.html": "Home page", "assets/styles.css": "Shared design", "assets/app.js": "Home interactivity", "assets/docs.css": "Docs layout", "assets/docs.js": "Docs interactivity", "vercel.json": "Hosting settings" },
+  "site/docs/": Object.fromEntries(names.map((n) => [`${n}.html`, `Guide for ${n}`])),
 };
 function drawTree() {
   const query = $("#search").value.trim().toLowerCase();
@@ -246,11 +277,11 @@ function drawTree() {
 $("#search").oninput = drawTree;
 drawTree();
 
-// Scroll progress, current section, reveal
+// Scroll progress, active section & reveal observer
 const links = $$('nav a[href^="#"]');
 function onScroll() {
   const max = root.scrollHeight - innerHeight;
-  $("#progress").style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+  $("#progress").style.transform = `scaleX(${max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0})`;
   const active = $$("main section[id]").filter((s) => s.getBoundingClientRect().top < innerHeight * 0.4).pop();
   links.forEach((a) => {
     if (active && a.hash === `#${active.id}`) a.setAttribute("aria-current", "location");
