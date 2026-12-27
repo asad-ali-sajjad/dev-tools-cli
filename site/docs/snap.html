@@ -8,7 +8,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b5cad'/><path d='M8 9l8 7-8 7M18 23h7' stroke='white' stroke-width='3' fill='none'/></svg>">
   <script>
     document.documentElement.classList.add("js");
-    try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+    try { const t = localStorage.getItem("theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch {}
   </script>
   <link rel="stylesheet" href="../assets/styles.css">
   <link rel="stylesheet" href="../assets/docs.css">
@@ -149,7 +149,43 @@ EXTRA_IGNORE_EXTENSIONS = set()</code></pre>
       </section>
     </main>
   </div>
-  <footer><div class="wrap">MIT licensed · <a href="../index.html">Back to home</a></div></footer>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="../index.html">&gt;_ dev-tools-cli</a>
+        <p class="footer-meta">Zero-dependency Python CLI utilities for Windows.</p>
+        <p class="footer-meta">MIT licensed · Python 3.10+</p>
+      </div>
+      <div>
+        <h3>Maintain &amp; Map</h3>
+        <ul>
+          <li><a href="snap.html" aria-current="page">snap</a></li>
+          <li><a href="tree-md.html">tree-md</a></li>
+          <li><a href="ctx.html">ctx</a></li>
+          <li><a href="clean-repo.html">clean-repo</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Audit &amp; HTML</h3>
+        <ul>
+          <li><a href="todo.html">todo</a></li>
+          <li><a href="grab.html">grab</a></li>
+          <li><a href="bundle.html">bundle</a></li>
+          <li><a href="split.html">split</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Project</h3>
+        <ul>
+          <li><a href="../index.html">Home</a></li>
+          <li><a href="../index.html#install">Install</a></li>
+          <li><a href="https://github.com/asad-ali-sajjad/dev-tools-cli">GitHub</a></li>
+          <li><a href="#main">Back to top</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
   <p id="announce" class="sr" role="status"></p>
 </body>
 </html>
